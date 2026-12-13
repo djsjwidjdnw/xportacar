@@ -6,7 +6,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPaymentVerifiedEmail } from "@/lib/email";
 
 // Admin marks the money as actually received (distinct from the buyer's
-// payment_confirmed_at, which only says "I have paid").
+// payment_confirmed_at, which only says "I have paid"). This is what makes the
+// invoice PAID everywhere: status 'paid' + paid_at drive the buyer dashboard,
+// the buyer app's purchases, finance revenue and the PDF's STATUS line, and
+// finalize_my_invoice() refuses changes once the invoice is no longer pending.
+// (Before this, only payment_verified_at was stamped and every invoice stayed
+// 'pending' forever — wire transfers never counted as paid.)
 export async function verifyPaymentAction(formData: FormData) {
   const invoiceId = String(formData.get("invoiceId") ?? "");
   if (!invoiceId) return;
@@ -18,10 +23,19 @@ export async function verifyPaymentAction(formData: FormData) {
   if (!me || !["admin", "superadmin"].includes((me as { role: string }).role)) return;
 
   const admin = createAdminClient();
-  await admin
+  const now = new Date().toISOString();
+  // Only a pending invoice can be verified (never resurrect a cancelled one);
+  // a second click is a no-op, so the buyer gets one email.
+  const { data: verified } = await admin
     .from("invoices")
-    .update({ payment_verified_at: new Date().toISOString() })
-    .eq("id", invoiceId);
+    .update({ payment_verified_at: now, status: "paid", paid_at: now })
+    .eq("id", invoiceId)
+    .eq("status", "pending")
+    .select("id");
+  if (!verified || verified.length === 0) {
+    revalidatePath(`/admin/invoices/${invoiceId}`);
+    return;
+  }
 
   // Email the buyer that their payment is verified (best-effort, localized).
   try {
@@ -49,4 +63,7 @@ export async function verifyPaymentAction(formData: FormData) {
   } catch { /* email is best-effort */ }
 
   revalidatePath(`/admin/invoices/${invoiceId}`);
+  revalidatePath("/admin/invoices");
+  revalidatePath("/admin/finance");
+  revalidatePath("/dashboard");
 }
