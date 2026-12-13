@@ -1,10 +1,23 @@
 "use client";
 
-// Live shipping rates, sourced from the admin-editable `shipping_rates` table
-// with a 1-hour client cache. Falls back to the seeded values when the table
-// is empty/missing or the query fails, so the UI always works.
+// Shipping options shown to buyers.
+//
+// What a buyer PAYS is fixed by the server: finalize_my_invoice() (migration
+// 032) prices every invoice, mirrored by serverShippingEur()/serverPriceExtras()
+// in src/lib/distance.ts —
+//   standard port shipping ... €4,500 flat to any listed EU port
+//   door-to-door ............. €4,500 + €3.50/km from Hamburg port
+//   German registration (TÜV)  +€3,570
+// So every price shown here comes from those constants, never from the
+// admin-editable `shipping_rates` table: that table only supplies the port list
+// and transit days (with a seeded fallback when it's empty or unreachable).
+// There is no warehouse-pickup option: the server has no such method, so a
+// "free pickup" choice was invoiced as €4,500 standard shipping.
 
 import { createClient } from "@/lib/supabase/client";
+import { DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR } from "@/lib/distance";
+
+export { DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR };
 
 export interface ShippingRate {
   id: string;
@@ -21,38 +34,22 @@ export interface ShippingRate {
   sort_order: number;
 }
 
-// Mirrors supabase/migrations/004 seed. Used until the migration is applied.
+// Port list + transit days (mirrors the migration 004 seed). Used until the
+// live table answers.
 export const FALLBACK_RATES: ShippingRate[] = [
-  r("roro_hamburg", "Hamburg", "roro", 1450, 28, 35, 10),
-  r("roro_rotterdam", "Rotterdam", "roro", 1350, 25, 30, 11),
-  r("roro_bremerhaven", "Bremerhaven", "roro", 1450, 28, 35, 12),
-  r("roro_antwerp", "Antwerp", "roro", 1400, 25, 32, 13),
-  r("roro_genoa", "Genoa", "roro", 1550, 20, 25, 14),
-  r("roro_barcelona", "Barcelona", "roro", 1650, 22, 28, 15),
-  r("container_hamburg", "Hamburg", "container", 2100, 28, 35, 20),
-  r("container_rotterdam", "Rotterdam", "container", 1950, 25, 30, 21),
-  r("container_bremerhaven", "Bremerhaven", "container", 2100, 28, 35, 22),
-  r("container_genoa", "Genoa", "container", 2300, 20, 25, 23),
-  svc("warehouse_dubai", "warehouse", 0, "Warehouse pickup — available immediately after payment", 1),
-  svc("door_to_door_eu", "door_to_door", 950, "Door-to-door delivery in the EU — added on top of the port rate", 30, 30, 45),
-  svc("service_tuv", "service", 3570, "German Registration (TÜV): Paragraph 21 inspection, euro-spec conversion, German registration documents", 40),
-  { ...svc("service_marine_insurance", "service", 150, "Marine insurance: 1.5% of declared value (min €150)", 41), rate_pct: 1.5 },
-  svc("service_customs_export_uae", "service", 250, "UAE export customs clearance", 42),
-  svc("service_customs_import_eu", "service", 400, "EU import customs + VAT processing", 43),
+  r("roro_hamburg", "Hamburg", 28, 35, 10),
+  r("roro_rotterdam", "Rotterdam", 25, 30, 11),
+  r("roro_bremerhaven", "Bremerhaven", 28, 35, 12),
+  r("roro_antwerp", "Antwerp", 25, 32, 13),
+  r("roro_genoa", "Genoa", 20, 25, 14),
+  r("roro_barcelona", "Barcelona", 22, 28, 15),
 ];
 
-function r(route_key: string, dest: string, method: string, price: number, dmin: number, dmax: number, sort: number): ShippingRate {
+function r(route_key: string, dest: string, dmin: number, dmax: number, sort: number): ShippingRate {
   return {
     id: route_key, route_key, origin_port: "Dubai (Jebel Ali)", destination_port: dest,
-    method, base_price_eur: price, rate_pct: null, transit_days_min: dmin, transit_days_max: dmax,
-    active: true, notes: method === "roro" ? "Roll-on/Roll-off" : "20ft shared container", sort_order: sort,
-  };
-}
-function svc(route_key: string, method: string, price: number, notes: string, sort: number, dmin: number | null = null, dmax: number | null = null): ShippingRate {
-  return {
-    id: route_key, route_key, origin_port: null, destination_port: null,
-    method, base_price_eur: price, rate_pct: null, transit_days_min: dmin, transit_days_max: dmax,
-    active: true, notes, sort_order: sort,
+    method: "roro", base_price_eur: PORT_FLAT_EUR, rate_pct: null, transit_days_min: dmin, transit_days_max: dmax,
+    active: true, notes: "Roll-on/Roll-off", sort_order: sort,
   };
 }
 
@@ -77,22 +74,13 @@ export async function getShippingRates(): Promise<ShippingRate[]> {
   }
 }
 
-// --- Selectors / pricing ---------------------------------------------
-export const portRoutes = (rates: ShippingRate[], method: "roro" | "container") =>
-  rates.filter((x) => x.method === method && x.active).sort((a, b) => a.sort_order - b.sort_order);
-export const serviceRate = (rates: ShippingRate[], key: string) =>
-  rates.find((x) => x.route_key === key) ?? null;
+/** Active RoRo destination ports, in display order. */
+export const portRoutes = (rates: ShippingRate[]) =>
+  rates.filter((x) => x.method === "roro" && x.active).sort((a, b) => a.sort_order - b.sort_order);
 
-// Standard port (RoRo) shipping is a single FLAT rate to any EU destination.
-// The per-port routes table is kept intact (transit days, quotes, admin editor)
-// but the buyer-facing price is this flat value regardless of which port.
-export const PORT_FLAT_EUR = 4500;
-
-// The shipping METHOD is a single choice (warehouse / port / door). German
-// Registration (TÜV) is an ADD-ON service (+€3570) that can be combined with any
-// method, so it lives as a separate boolean rather than a mutually-exclusive method.
+// The delivery METHOD is one choice (port or door); German registration (TÜV)
+// is an add-on combinable with either.
 export type ShippingMethod =
-  | { kind: "warehouse" }
   | { kind: "port"; port: string }       // destination_port of a roro route
   | { kind: "door" };
 
@@ -101,32 +89,29 @@ export interface ShippingChoice {
   tuv: boolean;
 }
 
-export function tuvPriceEur(rates: ShippingRate[] = FALLBACK_RATES): number {
-  return serviceRate(rates, "service_tuv")?.base_price_eur ?? 3570;
-}
-
-export function getMethodPriceEur(method: ShippingMethod, _rates: ShippingRate[] = FALLBACK_RATES): number {
+/** Minimum price of the chosen method: door-to-door adds €3.50/km on top. */
+export function getMethodPriceEur(method: ShippingMethod): number {
   switch (method.kind) {
-    case "warehouse": return serviceRate(_rates, "warehouse_dubai")?.base_price_eur ?? 0;
-    case "door":      return serviceRate(_rates, "door_to_door_eu")?.base_price_eur ?? 800;
-    // Standard port (RoRo) shipping is a flat rate to any destination.
-    case "port":      return PORT_FLAT_EUR;
+    case "port": return PORT_FLAT_EUR;
+    case "door": return PORT_FLAT_EUR;
   }
 }
 
-export function getShippingPriceEur(choice: ShippingChoice, rates: ShippingRate[] = FALLBACK_RATES): number {
-  return getMethodPriceEur(choice.method, rates) + (choice.tuv ? tuvPriceEur(rates) : 0);
+export function getShippingPriceEur(choice: ShippingChoice): number {
+  return getMethodPriceEur(choice.method) + (choice.tuv ? TUV_EUR : 0);
 }
 
-export function describeMethod(method: ShippingMethod): string {
+type TFn = (key: string, values?: Record<string, string | number>) => string;
+
+/** Label for the chosen method, translated with the `shipping` namespace. */
+export function describeMethod(method: ShippingMethod, t: TFn): string {
   switch (method.kind) {
-    case "warehouse": return "Warehouse Pickup (Dubai)";
-    case "port":      return `Nearest Port — ${method.port}`;
-    case "door":      return "Door-to-Door Delivery";
+    case "port": return t("methodPort", { port: method.port });
+    case "door": return t("methodDoor");
   }
 }
 
-export function describeShipping(choice: ShippingChoice): string {
-  const base = describeMethod(choice.method);
-  return choice.tuv ? `${base} + German Registration (TÜV)` : base;
+export function describeShipping(choice: ShippingChoice, t: TFn): string {
+  const base = describeMethod(choice.method, t);
+  return choice.tuv ? t("withTuv", { base }) : base;
 }

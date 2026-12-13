@@ -5,7 +5,8 @@ import { CheckCircle2, ArrowRight, Trophy } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { PayNowButton } from "@/components/buyer/PayNowButton";
-import { WonInvoice } from "@/components/buyer/WonInvoice";
+import { WonInvoice, type StoredOrder } from "@/components/buyer/WonInvoice";
+import { signedInvoicePdfUrl } from "@/lib/invoice/signedUrl";
 import {
   StatusTimeline,
   TIMELINE_STEPS,
@@ -19,6 +20,28 @@ import { LISTING_UNAVAILABLE_URL, isMissingRow } from "@/lib/listing-redirect";
 import { isStripeConfigured } from "@/lib/stripe";
 import { getTranslations } from "@/i18n/server";
 import { auctionPhase, cn } from "@/lib/utils";
+
+interface InvoiceRow {
+  id: string;
+  status: string;
+  invoice_number: string | null;
+  created_at: string;
+  payment_confirmed_at: string | null;
+  amount_eur: number | string;
+  platform_fee_eur: number | string;
+  total_eur: number | string;
+  shipping_method: string | null;
+  shipping_eur: number | string | null;
+  shipping_distance_km: number | null;
+  extras: { name: string; price_eur: number }[] | null;
+  shipping_line1: string | null;
+  shipping_line2: string | null;
+  shipping_city: string | null;
+  shipping_postal_code: string | null;
+  shipping_country: string | null;
+  shipping_latitude: number | string | null;
+  shipping_longitude: number | string | null;
+}
 
 export async function generateMetadata() {
   const t = await getTranslations("purchase");
@@ -83,22 +106,51 @@ export default async function AuctionWonPage({
     after(() => settleEndedAuctions([a.id]));
   }
 
-  // Pull the auto-generated invoice (if any) so we can offer confirm / Pay Now.
-  let invoice: {
-    id: string; status: string; invoice_number: string | null;
-    created_at: string; payment_confirmed_at: string | null;
-  } | null = null;
+  // Pull the auto-generated invoice (if any) so we can offer confirm / Pay Now,
+  // and hand the page the STORED order so it shows what the database holds.
+  let invoice: InvoiceRow | null = null;
   if (isWinner) {
     const { data: inv } = await supabase
       .from("invoices")
-      .select("id, status, invoice_number, created_at, payment_confirmed_at")
+      .select(`
+        id, status, invoice_number, created_at, payment_confirmed_at,
+        amount_eur, platform_fee_eur, total_eur, shipping_method, shipping_eur, shipping_distance_km,
+        extras, shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
+        shipping_latitude, shipping_longitude
+      `)
       .eq("auction_id", a.id)
       .eq("buyer_id", user.id)
       .maybeSingle();
-    // deno-lint-ignore no-explicit-any
-    invoice = (inv as any) ?? null;
+    invoice = (inv as InvoiceRow | null) ?? null;
   }
   const invoiceId = invoice && invoice.status !== "paid" ? invoice.id : null;
+  const stored: StoredOrder | null = invoice
+    ? {
+        status: invoice.status,
+        amountEur: Number(invoice.amount_eur),
+        feeEur: Number(invoice.platform_fee_eur),
+        totalEur: Number(invoice.total_eur),
+        shippingMethod: invoice.shipping_method === "door_to_door" || invoice.shipping_method === "standard"
+          ? invoice.shipping_method : null,
+        shippingEur: invoice.shipping_eur != null ? Number(invoice.shipping_eur) : null,
+        distanceKm: invoice.shipping_distance_km,
+        extras: Array.isArray(invoice.extras) ? invoice.extras : [],
+        address: invoice.shipping_method === "door_to_door"
+          ? {
+              line1: invoice.shipping_line1 ?? "",
+              line2: invoice.shipping_line2 ?? "",
+              city: invoice.shipping_city ?? "",
+              postalCode: invoice.shipping_postal_code ?? "",
+              country: invoice.shipping_country ?? "",
+              lat: invoice.shipping_latitude != null ? Number(invoice.shipping_latitude) : null,
+              lon: invoice.shipping_longitude != null ? Number(invoice.shipping_longitude) : null,
+            }
+          : null,
+      }
+    : null;
+  // Login-free PDF link (7 days) for "Share via email" — the plain /pdf URL
+  // needs a session the recipient doesn't have.
+  const sharePdfUrl = invoice ? signedInvoicePdfUrl(invoice.id) : null;
 
   // Order-lifecycle timeline (sold → picked_up → in_transit → delivered).
   let statusEvents: StatusEvent[] = [];
@@ -166,6 +218,8 @@ export default async function AuctionWonPage({
             invoiceNumber={invoice?.invoice_number ?? null}
             createdAtIso={invoice?.created_at ?? null}
             confirmedAtIso={invoice?.payment_confirmed_at ?? null}
+            stored={stored}
+            sharePdfUrl={sharePdfUrl}
           />
         )}
 
@@ -176,9 +230,9 @@ export default async function AuctionWonPage({
           </div>
         )}
 
-        {isWinner && invoiceId && (
+        {isWinner && invoiceId && isStripeConfigured() && (
           <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-5">
-            <PayNowButton invoiceId={invoiceId} stripeConfigured={isStripeConfigured()} />
+            <PayNowButton invoiceId={invoiceId} stripeConfigured />
           </div>
         )}
 

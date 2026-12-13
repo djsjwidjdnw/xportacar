@@ -3,10 +3,16 @@
 // Invoice + two-step payment flow shown on /auction/[id]/won.
 // Step 1: confirm intent to pay within 36 HOURS of winning.
 // Step 2: once confirmed, complete the wire transfer within 5 WORKING DAYS.
-// Lives client-side so the currency selector, live countdown and the confirm
-// action can update without a full server round-trip.
+//
+// Money: every amount here is computed with the same rules the server uses
+// (finalize_my_invoice(), mirrored by serverShippingEur()/serverPriceExtras()
+// in src/lib/distance.ts), and once the buyer has confirmed, the page starts
+// from the STORED order (method, address, extras, totals) — so the page, the
+// PDF, the email and the database show the same figures, including after a
+// reload. A paid or cancelled invoice can no longer be changed.
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Clock, Download, Eye, Mail, MapPin, Receipt } from "lucide-react";
 
 import { CurrencyPills } from "@/components/buyer/CurrencyPills";
@@ -16,23 +22,31 @@ import {
   AddressAutocomplete, EMPTY_DELIVERY_ADDRESS, countryName,
   type DeliveryAddress,
 } from "@/components/buyer/AddressAutocomplete";
-import {
-  ShippingOptions, type ShippingChoice,
-} from "@/components/vehicle/ShippingOptions";
-import {
-  describeMethod, getMethodPriceEur, tuvPriceEur,
-} from "@/lib/shipping";
-import {
-  distanceFromHamburgKm, distanceFromHamburgCoords, shippingCostEur, TUV_EUR,
-} from "@/lib/distance";
+import { ShippingOptions, type ShippingChoice } from "@/components/vehicle/ShippingOptions";
+import { describeMethod, PORT_FLAT_EUR, TUV_EUR } from "@/lib/shipping";
+import { serverShippingEur } from "@/lib/distance";
 import { finalizeInvoiceShippingAction } from "@/app/(buyer)/auction/[id]/won/actions";
 import { toast } from "@/components/ui/toast";
 import { useCurrency } from "@/lib/currency";
-import { useTranslations } from "@/i18n/provider";
+import { useLocale, useTranslations } from "@/i18n/provider";
+import { regionName } from "@/lib/utils";
 
-export const PLATFORM_FEE_PCT = 0.029;
+const PLATFORM_FEE_PCT = 0.029;
 const CONFIRM_WINDOW_HOURS = 36;
 const PAYMENT_WORKING_DAYS = 5;
+
+/** What the database holds for this invoice (null until the order is confirmed). */
+export interface StoredOrder {
+  status: string;                          // pending | paid | cancelled
+  amountEur: number;
+  feeEur: number;
+  totalEur: number;
+  shippingMethod: "standard" | "door_to_door" | null;
+  shippingEur: number | null;
+  distanceKm: number | null;
+  extras: { name: string; price_eur: number }[];
+  address: DeliveryAddress | null;
+}
 
 function addWorkingDays(from: Date, n: number): Date {
   const d = new Date(from.getTime());
@@ -45,26 +59,12 @@ function addWorkingDays(from: Date, n: number): Date {
   return d;
 }
 
-function formatDeadline(date: Date): string {
-  return date.toLocaleDateString("en-GB", {
-    weekday: "long", month: "long", day: "numeric", year: "numeric",
-  });
-}
-
-function formatRemaining(deadline: Date, now: Date): string {
-  const ms = deadline.getTime() - now.getTime();
-  if (ms <= 0) return "Window expired";
-  const totalHours = Math.floor(ms / 3600_000);
-  const days  = Math.floor(totalHours / 24);
-  const hours = totalHours % 24;
-  if (days > 0)  return `${days} day${days === 1 ? "" : "s"}, ${hours}h remaining`;
-  const mins = Math.floor((ms % 3600_000) / 60_000);
-  return `${hours}h ${mins}m remaining`;
-}
+const isTuvExtra = (name: string) => /t[üu]v|german registration/i.test(name);
 
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
+  stored, sharePdfUrl,
 }: {
   vehicle: { year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
   hammerEur: number;
@@ -73,12 +73,24 @@ export function WonInvoice({
   invoiceNumber: string | null;
   createdAtIso: string | null;
   confirmedAtIso: string | null;
+  stored: StoredOrder | null;
+  /** Signed, login-free PDF link (7 days) for "Share via email". */
+  sharePdfUrl: string | null;
 }) {
+  const t = useTranslations("invoice");
+  const ts = useTranslations("shipping");
   const tPurchase = useTranslations("purchase");
+  const locale = useLocale();
+  const router = useRouter();
   const { format } = useCurrency();
-  const [shipping, setShipping] = useState<ShippingChoice>({ method: { kind: "port", port: "Hamburg" }, tuv: false });
-  const [address, setAddress] = useState<DeliveryAddress>(EMPTY_DELIVERY_ADDRESS);
-  const [saved, setSaved] = useState(false);
+
+  // Start from the stored order when there is one.
+  const storedTuv = (stored?.extras ?? []).some((e) => isTuvExtra(e.name));
+  const [shipping, setShipping] = useState<ShippingChoice>(() => ({
+    method: stored?.shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port: "Hamburg" },
+    tuv: storedTuv,
+  }));
+  const [address, setAddress] = useState<DeliveryAddress>(stored?.address ?? EMPTY_DELIVERY_ADDRESS);
   const [savingOrder, startSave] = useTransition();
   const [now, setNow] = useState(() => new Date());
 
@@ -87,6 +99,7 @@ export function WonInvoice({
     return () => clearInterval(i);
   }, []);
 
+  const locked = !!stored && stored.status !== "pending";
   const confirmed = !!confirmedAtIso;
   const createdAt = useMemo(() => (createdAtIso ? new Date(createdAtIso) : new Date()), [createdAtIso]);
   const confirmDeadline = useMemo(
@@ -99,30 +112,45 @@ export function WonInvoice({
   );
   const confirmExpired = !confirmed && confirmDeadline.getTime() <= now.getTime();
 
-  // Door-to-door is priced from the delivery address: €4500 flat + €3.50/km
-  // from Hamburg. Use the geocoded coordinates (Haversine) when the buyer picked
-  // an autofill suggestion, otherwise fall back to the country/city lookup table.
-  // Standard port / warehouse keep their flat method price.
-  const isDoor = shipping.method.kind === "door";
-  const distanceKm = isDoor
-    ? (address.lat != null && address.lon != null
-        ? distanceFromHamburgCoords(address.lat, address.lon)
-        : distanceFromHamburgKm(countryName(address.country), address.city))
-    : null;
+  const formatDeadline = (d: Date) =>
+    d.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const formatRemaining = (deadline: Date) => {
+    const ms = deadline.getTime() - now.getTime();
+    if (ms <= 0) return t("windowExpired");
+    const totalHours = Math.floor(ms / 3600_000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    if (days > 0) return t("remainingDays", { days, hours });
+    return t("remainingHours", { hours, minutes: Math.floor((ms % 3600_000) / 60_000) });
+  };
 
-  const feeEur = hammerEur * PLATFORM_FEE_PCT;
-  const methodEur = isDoor
-    ? shippingCostEur("door_to_door", distanceKm ?? 0)
-    : getMethodPriceEur(shipping.method);
-  const tuvEur = shipping.tuv ? tuvPriceEur() : 0;
-  const totalEur = hammerEur + feeEur + methodEur + tuvEur;
+  // Same pricing as the server (serverShippingEur = port of finalize_my_invoice).
+  const isDoor = shipping.method.kind === "door";
+  const priced = serverShippingEur(isDoor ? "door_to_door" : "standard", {
+    lat: address.lat, lon: address.lon, country: address.country, city: address.city,
+  });
+  const vehicleEur = stored?.amountEur ?? hammerEur;
+  const feeEur = stored?.feeEur ?? Math.round(vehicleEur * PLATFORM_FEE_PCT * 100) / 100;
+  const methodEur = priced.eur;
+  const distanceKm = priced.distanceKm;
+  const tuvEur = shipping.tuv ? TUV_EUR : 0;
+  const totalEur = Math.round((vehicleEur + feeEur + methodEur + tuvEur) * 100) / 100;
+
+  // Does the selection on screen match what the database holds?
+  const sameAddress = (a: DeliveryAddress | null, b: DeliveryAddress) =>
+    !!a && a.line1 === b.line1 && a.line2 === b.line2 && a.city === b.city &&
+    a.postalCode === b.postalCode && a.country === b.country;
+  const savedSelection = !!stored?.shippingMethod &&
+    stored.shippingMethod === (isDoor ? "door_to_door" : "standard") &&
+    storedTuv === shipping.tuv &&
+    (!isDoor || sameAddress(stored.address, address));
 
   const extras = shipping.tuv ? [{ name: "German Registration (TÜV)", price_eur: TUV_EUR }] : [];
 
   const saveOrder = () => {
-    if (!invoiceId) return;
+    if (!invoiceId || locked) return;
     if (isDoor && (!address.line1.trim() || !address.city.trim() || !address.postalCode.trim() || !address.country.trim())) {
-      toast.err("Complete the delivery address", "Street, postal code, city and country are required for door-to-door delivery.");
+      toast.err(t("addressIncompleteTitle"), t("addressIncompleteBody"));
       return;
     }
     const oneLine = isDoor
@@ -147,56 +175,43 @@ export function WonInvoice({
         } : {}),
         extras,
       });
-      if (!res.ok) { toast.err("Couldn't save order", res.error ?? "Try again."); return; }
-      setSaved(true);
-      toast.ok("Order details saved", "Your shipping and extras are confirmed on the invoice.");
+      if (!res.ok) { toast.err(t("saveFailed"), res.error ?? t("tryAgain")); return; }
+      toast.ok(t("savedTitle"), t("savedBody"));
+      router.refresh(); // reload the stored order (amounts as the database holds them)
     });
   };
 
-  // The PDF prints the stored invoice only (no prices in the URL).
   const pdfPath = invoiceId ? `/api/invoice/${invoiceId}/pdf` : null;
-  const pdfHref = pdfPath;
-
-  // Absolute link to the PDF for the "Share via Email" mailto body. Prefer the
-  // configured site origin; fall back to the live origin in the browser.
-  const siteOrigin =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (typeof window !== "undefined" ? window.location.origin : "");
-  const absolutePdfHref = pdfPath ? `${siteOrigin}${pdfPath}` : null;
   const mailtoHref =
-    invoiceNumber && absolutePdfHref
-      ? `mailto:?subject=${encodeURIComponent(`XportACar Invoice ${invoiceNumber}`)}` +
-        `&body=${encodeURIComponent(
-          `Here is the XportACar invoice ${invoiceNumber}.\n\nDownload the PDF: ${absolutePdfHref}`,
-        )}`
+    invoiceNumber && sharePdfUrl
+      ? `mailto:?subject=${encodeURIComponent(t("shareSubject", { number: invoiceNumber }))}` +
+        `&body=${encodeURIComponent(t("shareBody", { number: invoiceNumber, url: sharePdfUrl }))}`
       : null;
+
+  const shippingLine = isDoor
+    ? ts("doorLine", { km: distanceKm ?? 0 })
+    : describeMethod(shipping.method, ts);
 
   return (
     <div className="space-y-6">
       {/* STEP 1 — confirm intent to pay within 36 hours */}
-      {!confirmed && (
+      {!confirmed && !locked && (
         <section className={`rounded-2xl border p-6 ${confirmExpired ? "border-error-200 bg-error-50" : "border-warning-200 bg-warning-50/70"}`}>
           <div className="flex items-start gap-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white ring-1 ring-warning-200">
               <Clock className={`size-5 ${confirmExpired ? "text-error-600" : "text-warning-700"}`} />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className={`text-xs font-bold uppercase tracking-wide ${confirmExpired ? "text-error-700" : "text-warning-700"}`}>
-                {confirmExpired ? "Confirmation window expired" : `Confirm payment within ${CONFIRM_WINDOW_HOURS} hours`}
+                {confirmExpired ? t("confirmExpiredTitle") : t("confirmWithin", { hours: CONFIRM_WINDOW_HOURS })}
               </p>
               {confirmExpired ? (
-                <p className="mt-1 text-sm font-medium text-error-700">
-                  You did not confirm in time, so this vehicle may be re-listed. Contact us if you still wish to proceed.
-                </p>
+                <p className="mt-1 text-sm font-medium text-error-700">{t("confirmExpiredBody")}</p>
               ) : (
                 <>
                   <p className="mt-1 text-lg font-extrabold text-grey-900">{formatDeadline(confirmDeadline)}</p>
-                  <p className="mt-1 text-sm font-semibold text-warning-700">{formatRemaining(confirmDeadline, now)}</p>
-                  <p className="mt-2 text-sm text-grey-700">
-                    Confirm that you intend to pay. You&apos;ll then have{" "}
-                    <span className="font-semibold text-grey-900">{PAYMENT_WORKING_DAYS} working days</span>{" "}
-                    to complete the wire transfer.
-                  </p>
+                  <p className="mt-1 text-sm font-semibold text-warning-700">{formatRemaining(confirmDeadline)}</p>
+                  <p className="mt-2 text-sm text-grey-700">{t("confirmBody", { days: PAYMENT_WORKING_DAYS })}</p>
                   {invoiceId && <PaymentProofDialog invoiceId={invoiceId} />}
                 </>
               )}
@@ -206,56 +221,71 @@ export function WonInvoice({
       )}
 
       {/* STEP 2 — confirmed: complete wire transfer within 5 working days */}
-      {confirmed && (
+      {confirmed && !locked && (
         <section className="rounded-2xl border border-success-200 bg-success-50/70 p-6">
           <div className="flex items-start gap-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white ring-1 ring-success-200">
               <CheckCircle2 className="size-5 text-success-700" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-bold uppercase tracking-wide text-success-700">
-                Payment confirmed — complete wire transfer within {PAYMENT_WORKING_DAYS} working days
+                {t("confirmedTitle", { days: PAYMENT_WORKING_DAYS })}
               </p>
               <p className="mt-1 text-lg font-extrabold text-grey-900">{formatDeadline(payDeadline)}</p>
-              <p className="mt-1 text-sm font-semibold text-success-700">{formatRemaining(payDeadline, now)}</p>
-              <p className="mt-2 text-xs text-grey-600">
-                Late or missing payment after this deadline may incur late fees/charges.
-              </p>
+              <p className="mt-1 text-sm font-semibold text-success-700">{formatRemaining(payDeadline)}</p>
+              <p className="mt-2 text-xs text-grey-600">{t("lateNote")}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Paid — nothing left to do */}
+      {stored?.status === "paid" && (
+        <section className="rounded-2xl border border-success-200 bg-success-50/70 p-6">
+          <div className="flex items-start gap-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white ring-1 ring-success-200">
+              <CheckCircle2 className="size-5 text-success-700" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-success-700">{t("paidTitle")}</p>
+              <p className="mt-1 text-sm text-grey-700">{t("paidBody")}</p>
             </div>
           </div>
         </section>
       )}
 
       {/* Shipping selector — drives the invoice total below */}
-      <ShippingOptions
-        vehicleId="won-invoice"
-        vehiclePriceEur={hammerEur}
-        value={shipping}
-        onChange={setShipping}
-        hideTotal
-        hideSaveQuote
-      />
+      {!locked && (
+        <ShippingOptions
+          vehicleId="won-invoice"
+          vehiclePriceEur={vehicleEur}
+          value={shipping}
+          onChange={setShipping}
+          hideTotal
+          hideSaveQuote
+        />
+      )}
 
       {/* Door-to-door delivery address → distance-based pricing */}
-      {isDoor && (
+      {isDoor && !locked && (
         <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-5">
           <div className="flex items-center gap-2">
             <MapPin className="size-4 text-brand-600" />
-            <h3 className="text-sm font-bold text-grey-900">Delivery address (door-to-door)</h3>
+            <h3 className="text-sm font-bold text-grey-900">{t("deliveryAddress")}</h3>
           </div>
-          <p className="mt-1 text-xs text-grey-600">
-            Start typing your street and pick a suggestion to autofill — we deliver across the EU &amp; UK.
-          </p>
-          <AddressAutocomplete
-            value={address}
-            onChange={(a) => { setAddress(a); setSaved(false); }}
-          />
+          <p className="mt-1 text-xs text-grey-600">{t("deliveryAddressHint")}</p>
+          <AddressAutocomplete value={address} onChange={setAddress} />
           <p className="mt-3 text-sm text-grey-700">
-            Distance from Hamburg: <span className="font-semibold text-grey-900">{distanceKm ?? 0} km</span>
-            {address.lat != null && address.lon != null
-              ? <span className="text-grey-500"> (located)</span>
-              : <span className="text-grey-500"> (estimated)</span>}.
-            {" "}Shipping: {format(4500)} + {format(methodEur - 4500)} = <span className="font-semibold text-grey-900">{format(methodEur)}</span>
+            {t("distanceLine", {
+              km: distanceKm ?? 0,
+              how: address.lat != null && address.lon != null ? t("located") : t("estimated"),
+            })}
+            {" "}
+            {t("doorPriceLine", {
+              base: format(PORT_FLAT_EUR),
+              extra: format(methodEur - PORT_FLAT_EUR),
+              total: format(methodEur),
+            })}
           </p>
         </section>
       )}
@@ -268,7 +298,7 @@ export function WonInvoice({
               <Receipt className="size-4" />
             </span>
             <div>
-              <h2 className="text-lg font-bold text-grey-900">Invoice</h2>
+              <h2 className="text-lg font-bold text-grey-900">{t("title")}</h2>
               {invoiceNumber && <p className="font-mono text-xs text-grey-500">{invoiceNumber}</p>}
             </div>
           </div>
@@ -276,62 +306,63 @@ export function WonInvoice({
         </div>
 
         <dl className="mt-5 space-y-1.5 text-sm">
-          <Row label="Vehicle" value={`${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? ` ${vehicle.trim}` : ""}`} strong />
-          <Row label="VIN" value={vehicle.vin || "—"} sub />
-          <Row label="Location" value={`${vehicle.city}, ${vehicle.country}`} sub />
+          <Row label={t("vehicle")} value={`${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? ` ${vehicle.trim}` : ""}`} strong />
+          <Row label={t("vin")} value={vehicle.vin || "—"} sub />
+          <Row label={t("location")} value={`${vehicle.city}, ${regionName(vehicle.country === "UAE" ? "AE" : vehicle.country, locale)}`} sub />
         </dl>
 
-        <div className="mt-5 border-t border-grey-100 pt-5 space-y-2.5">
-          <LineItem label={tPurchase("vehiclePrice")} value={format(hammerEur)} />
-          <LineItem label="Platform fee (2.9%)" value={format(feeEur)} />
-          <LineItem
-            label={isDoor ? `Door-to-Door Delivery (${distanceKm ?? 0} km)` : describeMethod(shipping.method)}
-            value={format(methodEur)}
-            sub="Selected delivery method"
-          />
+        <div className="mt-5 space-y-2.5 border-t border-grey-100 pt-5">
+          <LineItem label={tPurchase("vehiclePrice")} value={format(vehicleEur)} />
+          <LineItem label={t("platformFee")} value={format(feeEur)} />
+          <LineItem label={shippingLine} value={format(methodEur)} sub={t("selectedDelivery")} />
           {shipping.tuv && (
-            <LineItem label="German Registration (TÜV)" value={format(tuvEur)} sub="Add-on service" />
+            <LineItem label={ts("tuvTitle")} value={format(tuvEur)} sub={t("addOnService")} />
           )}
         </div>
 
         <div className="mt-5 flex items-baseline justify-between border-t border-grey-200 pt-5">
-          <span className="text-xs font-bold uppercase tracking-wide text-grey-500">Total due</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-grey-500">{t("totalDue")}</span>
           <span className="text-3xl font-extrabold tabular-nums text-brand-700">{format(totalEur)}</span>
         </div>
 
         {/* Confirm the shipping + extras selection onto the invoice (durable). */}
-        {invoiceId && (
-          <button
-            onClick={saveOrder}
-            disabled={savingOrder}
-            className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {saved ? <CheckCircle2 className="size-4" /> : null}
-            {savingOrder ? "Saving…" : saved ? "Order details saved" : "Confirm order details"}
-          </button>
+        {invoiceId && !locked && (
+          <>
+            <button
+              onClick={saveOrder}
+              disabled={savingOrder || savedSelection}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              {savedSelection && !savingOrder ? <CheckCircle2 className="size-4" /> : null}
+              {savingOrder ? t("saving") : savedSelection ? t("saved") : stored?.shippingMethod ? t("update") : t("confirmOrder")}
+            </button>
+            {!savedSelection && stored?.shippingMethod && (
+              <p className="mt-2 text-center text-xs text-grey-500">{t("unsavedNote")}</p>
+            )}
+          </>
         )}
 
         <CustomsDisclaimer className="mt-5" />
 
-        {pdfHref && (
+        {pdfPath && (
           <div className="mt-4 flex flex-wrap gap-3">
             <a
-              href={pdfHref}
+              href={pdfPath}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
             >
               <Eye className="size-4" />
-              View PDF
+              {t("viewPdf")}
             </a>
             <a
-              href={`${pdfHref}?download=1`}
+              href={`${pdfPath}?download=1`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-2 rounded-lg border border-grey-200 px-4 text-sm font-semibold text-grey-800 hover:bg-grey-50"
             >
               <Download className="size-4" />
-              Download PDF
+              {t("downloadPdf")}
             </a>
             {mailtoHref && (
               <a
@@ -339,7 +370,7 @@ export function WonInvoice({
                 className="inline-flex h-10 items-center gap-2 rounded-lg border border-grey-200 px-4 text-sm font-semibold text-grey-800 hover:bg-grey-50"
               >
                 <Mail className="size-4" />
-                Share via Email
+                {t("shareEmail")}
               </a>
             )}
           </div>
@@ -350,19 +381,15 @@ export function WonInvoice({
       <section className="rounded-2xl border border-grey-200 bg-white p-6 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-bold text-grey-900">
           <Building2 className="size-5 text-brand-600" />
-          Payment instructions
+          {t("paymentTitle")}
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-grey-700">
-          Pay by wire transfer to <span className="font-semibold text-grey-900">XportACar</span>{" "}
-          (operated by Global Business Consultancy L.L.C-FZ) within{" "}
-          <span className="font-semibold text-grey-900">{PAYMENT_WORKING_DAYS} working days</span> of confirming.
-          Shipping or warehouse pickup begins upon payment confirmation.
+          {t("paymentBody", { days: PAYMENT_WORKING_DAYS })}
         </p>
 
         <div className="mt-4 rounded-lg bg-grey-50 px-4 py-3 ring-1 ring-grey-200">
           <p className="text-sm text-grey-600">
-            Bank details will be sent to your registered email
-            {userEmail ? <span className="font-medium text-grey-900"> ({userEmail})</span> : null}.
+            {userEmail ? t("bankDetailsTo", { email: userEmail }) : t("bankDetails")}
           </p>
         </div>
       </section>
@@ -374,7 +401,7 @@ function Row({ label, value, strong, sub }: { label: string; value: string; stro
   return (
     <div className="flex justify-between gap-3">
       <dt className={sub ? "text-grey-500" : "text-grey-600"}>{label}</dt>
-      <dd className={strong ? "font-semibold text-grey-900" : sub ? "text-grey-500" : "text-grey-700"}>
+      <dd className={`text-end ${strong ? "font-semibold text-grey-900" : sub ? "text-grey-500" : "text-grey-700"}`}>
         {value}
       </dd>
     </div>
@@ -384,8 +411,8 @@ function Row({ label, value, strong, sub }: { label: string; value: string; stro
 function LineItem({ label, sub, value }: { label: string; sub?: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-grey-800 truncate">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-grey-800">{label}</p>
         {sub && <p className="text-[11px] text-grey-500">{sub}</p>}
       </div>
       <p className="text-sm font-bold tabular-nums text-grey-900">{value}</p>

@@ -26,6 +26,17 @@ export function formatKm(value: number | null | undefined, locale = "en-GB"): st
   return `${formatNumber(value, locale)} km`;
 }
 
+/** Country name for an ISO 3166-1 alpha-2 code in the UI language ("DE" → "Deutschland"). */
+export function regionName(code: string | null | undefined, locale: string): string {
+  const c = (code ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return code ?? "";
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(c) ?? c;
+  } catch {
+    return c;
+  }
+}
+
 // ---------------------- Thumbnail photo selection ----------------------
 //
 // Pick the single best photo to represent a vehicle in a thumbnail. The

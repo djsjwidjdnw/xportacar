@@ -9,6 +9,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin } from "lucide-react";
 
+import { useLocale, useTranslations } from "@/i18n/provider";
+import { regionName } from "@/lib/utils";
+
 export interface DeliveryAddress {
   line1: string;
   line2: string;
@@ -45,6 +48,7 @@ export const SHIP_COUNTRIES: { code: string; name: string }[] = [
   { code: "GB", name: "United Kingdom" },
 ];
 
+/** English country name (stored/emailed values stay English). */
 export function countryName(code: string): string {
   return SHIP_COUNTRIES.find((c) => c.code === code.toUpperCase())?.name ?? code;
 }
@@ -63,6 +67,8 @@ export function AddressAutocomplete({
   value: DeliveryAddress;
   onChange: (next: DeliveryAddress) => void;
 }) {
+  const t = useTranslations("address");
+  const locale = useLocale();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -133,39 +139,39 @@ export function AddressAutocomplete({
     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
       {/* 1. Country FIRST — gates the street autofill */}
       <div className="sm:col-span-2">
-        <label className={labelCls}>Country *</label>
+        <label className={labelCls}>{t("country")} *</label>
         <select
           value={value.country}
           onChange={(e) => setField({ country: e.target.value })}
           className={inputCls}
         >
-          <option value="">Select country first…</option>
+          <option value="">{t("selectCountry")}</option>
           {SHIP_COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code}>{c.name}</option>
+            <option key={c.code} value={c.code}>{regionName(c.code, locale)}</option>
           ))}
         </select>
       </div>
 
       {/* 2. Street line 1 — drives the autofill (enabled once a country is set) */}
       <div className="relative sm:col-span-2" ref={boxRef}>
-        <label className={labelCls}>Street address *</label>
+        <label className={labelCls}>{t("street")} *</label>
         <div className="relative">
           <input
             value={value.line1}
             onChange={(e) => setField({ line1: e.target.value })}
             onFocus={() => suggestions.length > 0 && setOpen(true)}
             disabled={!hasCountry}
-            placeholder={hasCountry ? "Start typing, e.g. Maximilianstraße 12" : "Please select your country first"}
+            placeholder={hasCountry ? t("streetPlaceholder") : t("countryFirst")}
             autoComplete="off"
             className={disabledCls(inputCls)}
           />
           {loading && (
-            <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-grey-400" />
+            <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-grey-400" />
           )}
         </div>
-        {hasCountry && loading && <p className="mt-1 text-xs text-grey-500">Searching addresses…</p>}
+        {hasCountry && loading && <p className="mt-1 text-xs text-grey-500">{t("searching")}</p>}
         {hasCountry && !loading && noResults && value.line1.trim().length >= 3 && (
-          <p className="mt-1 text-xs text-grey-500">No address found. Type it manually.</p>
+          <p className="mt-1 text-xs text-grey-500">{t("noResults")}</p>
         )}
         {open && suggestions.length > 0 && (
           <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-grey-200 bg-white py-1 shadow-lg">
@@ -174,7 +180,7 @@ export function AddressAutocomplete({
                 <button
                   type="button"
                   onClick={() => pick(s)}
-                  className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm hover:bg-brand-50"
+                  className="flex w-full items-start gap-2 px-3 py-2 text-start text-sm hover:bg-brand-50"
                 >
                   <MapPin className="mt-0.5 size-4 shrink-0 text-brand-500" />
                   <span className="text-grey-700">{s.label}</span>
@@ -187,12 +193,12 @@ export function AddressAutocomplete({
 
       {/* 3. Apartment / unit — optional, keeps coordinates */}
       <div className="sm:col-span-2">
-        <label className={labelCls}>Apartment / unit (optional)</label>
+        <label className={labelCls}>{t("line2")}</label>
         <input
           value={value.line2}
           onChange={(e) => setField({ line2: e.target.value }, true)}
           disabled={!hasCountry}
-          placeholder="Apt 4B, Building C…"
+          placeholder={t("line2Placeholder")}
           autoComplete="off"
           className={disabledCls(inputCls)}
         />
@@ -200,7 +206,7 @@ export function AddressAutocomplete({
 
       {/* 4. Postal + City — autofilled but editable */}
       <div>
-        <label className={labelCls}>Postal code *</label>
+        <label className={labelCls}>{t("postalCode")} *</label>
         <input
           value={value.postalCode}
           onChange={(e) => setField({ postalCode: e.target.value })}
@@ -212,12 +218,12 @@ export function AddressAutocomplete({
       </div>
 
       <div>
-        <label className={labelCls}>City *</label>
+        <label className={labelCls}>{t("city")} *</label>
         <input
           value={value.city}
           onChange={(e) => setField({ city: e.target.value })}
           disabled={!hasCountry}
-          placeholder="Munich"
+          placeholder={t("cityPlaceholder")}
           autoComplete="off"
           className={disabledCls(inputCls)}
         />

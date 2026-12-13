@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CUSTOMS_DISCLAIMER_TEXT } from "@/components/shared/CustomsDisclaimer";
+import { CUSTOMS_DISCLAIMER_TEXT } from "@/lib/invoice/customs";
 import { buildInvoicePdfBytes, type InvoiceLineItem, type InvoicePdfData } from "@/lib/invoice/pdfLayout";
 
 // `||` not `??`: NEXT_PUBLIC_SITE_URL is an empty string in prod, which would make
