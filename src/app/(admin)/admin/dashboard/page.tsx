@@ -24,6 +24,8 @@ export const metadata = { title: "Operations dashboard" };
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
+  // eslint-disable-next-line react-hooks/purity -- server component: one timestamp per request
+  const nowMs = Date.now();
   const t = await getTranslations("admin");
   const { biddingEnabled } = await getAppSettings();
 
@@ -61,12 +63,12 @@ export default async function AdminDashboardPage() {
       .from("auctions")
       .select("id, status, end_time, current_bid_eur")
       .in("status", ["sold", "ended"])
-      .gte("end_time", new Date(Date.now() - 8 * 7 * 86400_000).toISOString()),
+      .gte("end_time", new Date(nowMs - 8 * 7 * 86400_000).toISOString()),
     // Last ~6 months of invoices only — bounds the revenue-chart input.
     supabase
       .from("invoices")
       .select("total_eur, status, created_at")
-      .gte("created_at", new Date(Date.now() - 183 * 86400_000).toISOString())
+      .gte("created_at", new Date(nowMs - 183 * 86400_000).toISOString())
       .limit(5000),
   ]);
 
@@ -88,7 +90,7 @@ export default async function AdminDashboardPage() {
   const auctionsByWeek = (() => {
     const buckets = new Map<string, number>();
     for (let i = 7; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 7 * 86400_000);
+      const d = new Date(nowMs - i * 7 * 86400_000);
       const label = `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}`;
       buckets.set(label, 0);
     }
@@ -96,8 +98,8 @@ export default async function AdminDashboardPage() {
     for (const a of (completedAuctions ?? []) as { end_time: string }[]) {
       const t = new Date(a.end_time).getTime();
       for (let i = 7; i >= 0; i--) {
-        const start = Date.now() - (i + 1) * 7 * 86400_000;
-        const end   = Date.now() - i * 7 * 86400_000;
+        const start = nowMs - (i + 1) * 7 * 86400_000;
+        const end   = nowMs - i * 7 * 86400_000;
         if (t >= start && t < end) {
           buckets.set(keys[7 - i], (buckets.get(keys[7 - i]) ?? 0) + 1);
           break;

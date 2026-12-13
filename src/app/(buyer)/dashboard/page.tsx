@@ -325,7 +325,7 @@ export default async function BuyerDashboardPage() {
                 {(savedSearches ?? []).map((s) => {
                   // deno-lint-ignore no-explicit-any
                   const r = s as any;
-                  const qs = new URLSearchParams(Object.entries(r.filters ?? {}).filter(([_, v]) => v != null).map(([k, v]) => [k, String(v)]));
+                  const qs = new URLSearchParams(Object.entries(r.filters ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
                   return (
                     <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                       <p className="font-medium text-grey-900">{r.name}</p>

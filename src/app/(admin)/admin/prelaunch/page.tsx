@@ -13,6 +13,7 @@ type SignupRow = { email: string; ip_country: string | null; created_at: string 
 
 export default async function AdminPrelaunchPage() {
   const supabase = await createClient();
+  // eslint-disable-next-line react-hooks/purity -- server component: one timestamp per request
   const now = Date.now();
   const d24 = new Date(now - 24 * 3600_000).toISOString();
   const d7 = new Date(now - 7 * 24 * 3600_000).toISOString();

@@ -3,7 +3,6 @@ import {
   ClipboardCheck, Camera, ExternalLink, Inbox, Hourglass, Eye, AlertTriangle,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";

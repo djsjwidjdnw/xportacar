@@ -43,6 +43,7 @@ export default async function AdminAuctionsPage({
   // Fixed-price marketplace: each row is a 7-day listing (active = live, ended = expired).
   const { biddingEnabled } = await getAppSettings();
   const noun = biddingEnabled ? "Auctions" : "Listings";
+  // eslint-disable-next-line react-hooks/purity -- server component: one timestamp per request
   const nowMs = Date.now();
   const statusLabel = (status: string, end?: string | null) =>
     biddingEnabled ? status

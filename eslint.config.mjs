@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Supabase Edge Functions are Deno code, linted with `deno lint`
+    // (they carry deno-lint-ignore directives ESLint doesn't read).
+    "supabase/functions/**",
   ]),
 ]);
 

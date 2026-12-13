@@ -27,7 +27,7 @@ export function SaveSearchButton({ isAuthenticated }: { isAuthenticated: boolean
   const filters = Object.fromEntries(
     FILTER_KEYS
       .map((k) => [k, params.get(k)] as const)
-      .filter(([_, v]) => !!v && v !== "any" && v !== "ending_soon"),
+      .filter(([, v]) => !!v && v !== "any" && v !== "ending_soon"),
   ) as Record<string, string>;
   const hasFilters = Object.keys(filters).length > 0;
   if (!hasFilters) return null;

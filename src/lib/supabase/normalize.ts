@@ -7,7 +7,6 @@
 
 import type { Auction, Vehicle, VehicleDamage, VehiclePhoto, VehicleWithMedia } from "@/types";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function arrayify<T>(value: T | T[] | null | undefined): T[] {
   if (value == null) return [];
   return Array.isArray(value) ? value : [value];
