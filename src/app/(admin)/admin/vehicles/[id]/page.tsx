@@ -123,7 +123,8 @@ export default async function AdminVehicleDetailPage({
               {v.year} {v.make} {v.model}
             </h1>
             <p className="mt-1 text-grey-500">
-              {v.exterior_color} · {v.interior_color} · {v.location_city}, {v.location_country}
+              {[v.exterior_color, v.interior_color, [v.location_city, v.location_country].filter(Boolean).join(", ")]
+                .filter(Boolean).join(" · ")}
             </p>
           </header>
 
