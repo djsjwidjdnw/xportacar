@@ -107,6 +107,23 @@ export async function fetchVehiclesPage(
   return { vehicles: normalizeVehicleRows(hasMore ? rows.slice(0, limit) : rows, { stripSeller: true }), hasMore };
 }
 
+/** Distinct makes of the cars buyers can see right now (for the Make filter). */
+export async function fetchListedMakes(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  biddingEnabled: boolean,
+): Promise<string[]> {
+  let q = supabase
+    .from("vehicles")
+    .select(biddingEnabled ? "make" : "make, auctions!inner(id)")
+    .in("status", ["listed", "in_auction"]);
+  if (!biddingEnabled) q = onlyLiveListings(q);
+  const { data } = await q.limit(1000);
+  const set = new Set<string>();
+  for (const r of (data ?? []) as { make?: string | null }[]) if (r.make) set.add(r.make);
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
 /** Total matching count for the header — head-only, no rows transferred. */
 export async function fetchVehiclesCount(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

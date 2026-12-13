@@ -175,7 +175,18 @@
     "clearFilters": "مسح التصفية",
     "loadMore": "تحميل المزيد",
     "loadingMore": "جارٍ التحميل…",
-    "listingUnavailable": "هذا الإعلان لم يعد متاحًا."
+    "listingUnavailable": "هذا الإعلان لم يعد متاحًا.",
+    "allMakes": "جميع الشركات المصنّعة",
+    "allFuel": "جميع أنواع الوقود",
+    "allBody": "جميع أنواع الهياكل",
+    "allTransmissions": "الكل",
+    "filters": "عوامل التصفية",
+    "filtersAndSort": "التصفية والترتيب",
+    "sortBy": "ترتيب حسب",
+    "priceUpTo": "حتى {max}",
+    "priceBetween": "{min} – {max}",
+    "priceFrom": "من {min}",
+    "showResults": "عرض النتائج"
   },
   "vehicle": {
     "specs": "المواصفات",
@@ -877,5 +888,198 @@
     "tryAgain": "يرجى المحاولة مرة أخرى.",
     "submittedTitle": "تم إرسال إثبات الدفع",
     "submittedBody": "سيتحقق فريقنا من الاستلام. لديك الآن 5 أيام عمل لإتمام التحويل البنكي."
+  },
+  "enums": {
+    "fuel": {
+      "petrol": "بنزين",
+      "diesel": "ديزل",
+      "hybrid": "هجين",
+      "electric": "كهربائي"
+    },
+    "transmission": {
+      "automatic": "أوتوماتيك",
+      "manual": "يدوي"
+    },
+    "body": {
+      "SUV": "دفع رباعي (SUV)",
+      "Sedan": "سيدان",
+      "Coupe": "كوبيه",
+      "Convertible": "مكشوفة",
+      "Wagon": "ستيشن واجن",
+      "Hatchback": "هاتشباك",
+      "Crossover": "كروس أوفر",
+      "Pickup": "بيك أب",
+      "Van": "فان",
+      "Truck": "شاحنة"
+    },
+    "kyc": {
+      "pending": "قيد المراجعة",
+      "verified": "موثّق",
+      "rejected": "مرفوض"
+    },
+    "kycDoc": {
+      "id_document": "وثيقة الهوية",
+      "trade_license": "الرخصة التجارية",
+      "utility_bill": "فاتورة خدمات",
+      "other": "مستند آخر"
+    },
+    "kycReview": {
+      "pending": "قيد المراجعة",
+      "approved": "مقبول",
+      "rejected": "مرفوض"
+    },
+    "role": {
+      "buyer": "مشترٍ",
+      "admin": "مسؤول",
+      "inspector": "مفتش",
+      "superadmin": "مسؤول أعلى"
+    }
+  },
+  "damagePanels": {
+    "front_bumper": "الصدام الأمامي",
+    "hood": "غطاء المحرك",
+    "windshield": "الزجاج الأمامي",
+    "left_front_door": "الباب الأمامي الأيسر",
+    "left_rear_door": "الباب الخلفي الأيسر",
+    "left_fender": "الرفرف الأيسر",
+    "right_front_door": "الباب الأمامي الأيمن",
+    "right_rear_door": "الباب الخلفي الأيمن",
+    "right_fender": "الرفرف الأيمن",
+    "rear_bumper": "الصدام الخلفي",
+    "trunk_lid": "غطاء صندوق الأمتعة",
+    "roof": "السقف"
+  },
+  "watchlistUi": {
+    "add": "أضف إلى قائمة المتابعة",
+    "remove": "إزالة من قائمة المتابعة",
+    "on": "في قائمة المتابعة",
+    "added": "أُضيفت إلى قائمة المتابعة",
+    "removed": "أُزيلت من قائمة المتابعة",
+    "failed": "تعذّر تحديث قائمة المتابعة",
+    "empty": "لا توجد مركبات في قائمة المتابعة بعد.",
+    "emptyHintBefore": "أضف سيارات من ",
+    "emptyHintLink": "السوق",
+    "emptyHintAfter": "."
+  },
+  "savedSearch": {
+    "button": "حفظ هذا البحث",
+    "title": "حفظ هذا البحث",
+    "description": "عُد إلى نفس عوامل التصفية بسرعة من لوحة التحكم.",
+    "name": "الاسم",
+    "activeFilters": "عوامل التصفية النشطة",
+    "cancel": "إلغاء",
+    "save": "حفظ البحث",
+    "saving": "جارٍ الحفظ…",
+    "signInTitle": "يلزم تسجيل الدخول",
+    "signInBody": "سجّل الدخول لحفظ عمليات البحث.",
+    "failed": "تعذّر حفظ البحث",
+    "saved": "تم حفظ البحث",
+    "savedBody": "أُضيف «{name}» إلى لوحة التحكم."
+  },
+  "profilePage": {
+    "metaTitle": "الملف الشخصي",
+    "subtitle": "أدِر بيانات حسابك التجاري — تظهر في قائمة المتابعة وطلباتك ومستندات الشحن.",
+    "kycBadge": "التحقق: {status}",
+    "memberSince": "عضو منذ {when}",
+    "verifyTitle": "وثّق حسابك",
+    "verifyBody": "أرسل صورة من هويتك الرسمية. تستغرق الموافقة عادةً يوم عمل واحداً.",
+    "verifyBodyBusiness": "أرسل صورة من هويتك الرسمية ورخصتك التجارية. تستغرق الموافقة عادةً يوم عمل واحداً.",
+    "reason": "السبب:",
+    "view": "عرض",
+    "accountDetails": "بيانات الحساب"
+  },
+  "profileForm": {
+    "fullName": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "companyName": "اسم الشركة",
+    "companyRegistration": "رقم السجل التجاري",
+    "phone": "الهاتف",
+    "country": "الدولة",
+    "countryPlaceholder": "ألمانيا",
+    "avatarUrl": "رابط الصورة الشخصية",
+    "language": "اللغة",
+    "save": "حفظ التغييرات",
+    "saving": "جارٍ الحفظ…",
+    "saved": "تم حفظ الملف الشخصي",
+    "failed": "تعذّر حفظ الملف الشخصي"
+  },
+  "errorsUi": {
+    "title": "حدث خطأ ما",
+    "body": "حدث خطأ غير متوقع أثناء تحميل هذه الصفحة. حاول مرة أخرى أو عُد إلى السوق.",
+    "tryAgain": "حاول مرة أخرى",
+    "backToMarketplace": "العودة إلى السوق"
+  },
+  "appBanner": {
+    "label": "حمّل تطبيق XportACar",
+    "title": "تطبيق XportACar",
+    "subtitle": "لتجربة أفضل",
+    "download": "تحميل التطبيق",
+    "dismiss": "إغلاق"
+  },
+  "gallery": {
+    "open": "عرض بملء الشاشة",
+    "previous": "الصورة السابقة",
+    "next": "الصورة التالية",
+    "goTo": "انتقل إلى الصورة {n}",
+    "position": "الصورة {n} من {total}",
+    "close": "إغلاق"
+  },
+  "bell": {
+    "markRead": "تحديد كمقروء",
+    "viewAll": "عرض كل النشاط ←",
+    "title": "الإشعارات",
+    "unreadLabel": "الإشعارات — {count} غير مقروءة",
+    "markAll": "تحديد الكل كمقروء",
+    "empty": "لا جديد لديك."
+  },
+  "userMenu": {
+    "viewSite": "عرض الموقع",
+    "admin": "الإدارة"
+  },
+  "authUi": {
+    "backToSite": "→ العودة إلى XportACar"
+  },
+  "welcomeUi": {
+    "toast": "مرحباً بك في XportACar",
+    "body": "حسابك التجاري جاهز — ابدأ التصفح."
+  },
+  "breadcrumb": {
+    "label": "مسار التنقل",
+    "home": "الرئيسية"
+  },
+  "notif": {
+    "purchaseConfirmedTitle": "تم تأكيد الشراء",
+    "purchaseConfirmedBody": "أصبحت {vehicle} ملكك. اختر طريقة الشحن وأكّد طلبك لتصلك الفاتورة.",
+    "purchaseConfirmedBodyNoVehicle": "اختر طريقة الشحن وأكّد طلبك لتصلك الفاتورة.",
+    "wonBuyNowTitle": "لقد فزت بهذا المزاد!",
+    "wonBuyNowBody": "تم تسجيل الشراء الفوري. سيتواصل معك فريقنا بشأن الشحن.",
+    "wonAuctionTitle": "لقد فزت بالمزاد!",
+    "wonAuctionBody": "تم قبول عرضك الفائز. راجع فاتورتك وأكمل الدفع.",
+    "kycVerifiedTitle": "تم توثيق حسابك",
+    "kycVerifiedBody": "مرحباً بك — يمكنك الآن شراء المركبات من السوق.",
+    "kycRejectedTitle": "تم رفض التحقق",
+    "kycRejectedBody": "رفض فريق الامتثال المستندات المقدّمة. يرجى إعادة تحميل مستندات واضحة.",
+    "kycPendingTitle": "التحقق قيد المراجعة",
+    "kycPendingBody": "أُعيد حسابك إلى حالة المراجعة.",
+    "outbidTitle": "تم تجاوز عرضك",
+    "outbidBody": "{vehicle} — أعلى عرض جديد {amount}",
+    "outbidBodyNoVehicle": "أعلى عرض جديد {amount}",
+    "counterAcceptedTitle": "تم قبول العرض المقابل",
+    "counterAcceptedBody": "تم قبول عرضك بقيمة {amount}. أُغلق المزاد.",
+    "counterDeclinedTitle": "تم رفض العرض المقابل",
+    "counterDeclinedBody": "لم يُقبل عرضك المقابل بقيمة {amount}. واصل المزايدة."
+  },
+  "authErr": {
+    "enterEmailPassword": "يرجى إدخال بريدك الإلكتروني وكلمة المرور.",
+    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    "emailNotConfirmed": "يرجى تأكيد بريدك الإلكتروني أولاً — ستجد الرابط في صندوق الوارد.",
+    "inspectorAccount": "هذا حساب مفتش. يرجى تسجيل الدخول من تطبيق XportACar Inspector.",
+    "rateLimited": "محاولات كثيرة جداً. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
+    "required": "يرجى ملء الحقول المطلوبة.",
+    "passwordShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+    "companyRequired": "اسم الشركة مطلوب لحساب الأعمال.",
+    "emailTaken": "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول، أو أعد تعيين كلمة المرور إذا نسيتها.",
+    "createFailed": "تعذّر إنشاء الحساب. يرجى المحاولة مرة أخرى.",
+    "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
   }
 }

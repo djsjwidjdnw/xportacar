@@ -1,3 +1,4 @@
+import { getTranslations } from "@/i18n/server";
 import { LegalDocument } from "@/components/legal/LegalDocument";
 
 // Plain-English platform terms of service.
@@ -8,7 +9,10 @@ import { LegalDocument } from "@/components/legal/LegalDocument";
 // and Distance Selling Directive 2011/83/EU compliance). The translations
 // in DE/FR/AR are convenience translations only; the English version
 // governs in case of discrepancy (see the in-page notice).
-export const metadata = { title: "Terms of Service — XportACar" };
+export async function generateMetadata() {
+  const t = await getTranslations("terms");
+  return { title: `${t("title")} — XportACar` };
+}
 
 export default function TermsPage() {
   return <LegalDocument namespace="terms" sectionCount={20} />;

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { toggleWatchlistAction } from "@/app/(buyer)/watchlist/actions";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "@/i18n/provider";
 
 export function WatchlistButton({
   vehicleId,
@@ -22,6 +23,7 @@ export function WatchlistButton({
   vehicleTitle?: string;
   variant?: "icon" | "full";
 }) {
+  const t = useTranslations("watchlistUi");
   const router = useRouter();
   const [watching, setWatching] = useState(initiallyWatching);
   const [isPending, startTransition] = useTransition();
@@ -39,11 +41,11 @@ export function WatchlistButton({
       const res = await toggleWatchlistAction(vehicleId);
       if (!res.ok) {
         setWatching(!next);
-        toast.err("Watchlist failed", res.error);
+        toast.err(t("failed"), res.error);
         return;
       }
-      if (res.watching) toast.ok("Added to watchlist", vehicleTitle);
-      else toast.info("Removed from watchlist", vehicleTitle);
+      if (res.watching) toast.ok(t("added"), vehicleTitle);
+      else toast.info(t("removed"), vehicleTitle);
     });
   };
 
@@ -53,7 +55,7 @@ export function WatchlistButton({
         type="button"
         variant="outline"
         size="icon"
-        aria-label={watching ? "Remove from watchlist" : "Add to watchlist"}
+        aria-label={watching ? t("remove") : t("add")}
         onClick={onClick}
         disabled={isPending}
         className={cn(
@@ -75,7 +77,7 @@ export function WatchlistButton({
       className={cn(watching && "text-error-700")}
     >
       <Heart className={cn("size-4", watching && "fill-current")} />
-      {watching ? "On watchlist" : "Add to watchlist"}
+      {watching ? t("on") : t("add")}
     </Button>
   );
 }

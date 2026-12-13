@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { useTranslations, useLocale } from "@/i18n/provider";
+import { enumLabel } from "@/i18n/labels";
 import { formatKm } from "@/lib/utils";
 import type { Vehicle } from "@/types";
 
@@ -15,6 +16,7 @@ const localeMap: Record<string, string> = {
 
 export function SpecsGrid({ vehicle }: { vehicle: Vehicle }) {
   const t = useTranslations("vehicle");
+  const tr = useTranslations();
   const locale = useLocale();
   const intl = localeMap[locale] ?? "en-GB";
 
@@ -24,13 +26,13 @@ export function SpecsGrid({ vehicle }: { vehicle: Vehicle }) {
     { label: t("model"),             value: vehicle.model, icon: BadgeCheck },
     { label: t("year"),              value: vehicle.year,  icon: Calendar },
     { label: t("mileage"),           value: formatKm(vehicle.mileage_km, intl), icon: Gauge },
-    { label: t("fuel"),              value: <span className="capitalize">{vehicle.fuel_type}</span>,     icon: Fuel },
-    { label: t("transmission"),      value: <span className="capitalize">{vehicle.transmission}</span>, icon: Cog },
+    { label: t("fuel"),              value: enumLabel(tr, "fuel", vehicle.fuel_type),                icon: Fuel },
+    { label: t("transmission"),      value: enumLabel(tr, "transmission", vehicle.transmission),     icon: Cog },
     { label: t("drivetrain"),        value: vehicle.drivetrain ?? "—", icon: Wrench },
     { label: t("engine"),            value: vehicle.engine ?? "—",      icon: Zap },
     { label: t("exteriorColor"),     value: vehicle.exterior_color ?? "—", icon: Palette },
     { label: t("interiorColor"),     value: vehicle.interior_color ?? "—", icon: Sparkles },
-    { label: t("bodyType"),          value: vehicle.body_type ?? "—",      icon: Car },
+    { label: t("bodyType"),          value: vehicle.body_type ? enumLabel(tr, "body", vehicle.body_type) : "—", icon: Car },
     { label: t("marketSpec"),        value: vehicle.market_spec ?? "—",    icon: Globe },
     { label: t("firstRegistration"), value: vehicle.first_registration
         ? new Intl.DateTimeFormat(intl, { dateStyle: "long" }).format(new Date(vehicle.first_registration))

@@ -10,7 +10,10 @@ import { getTranslations } from "@/i18n/server";
 import { auctionPhase } from "@/lib/utils";
 import type { VehicleWithMedia } from "@/types";
 
-export const metadata = { title: "Live auctions" };
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: `${t("auctions")}` };
+}
 
 export default async function AuctionsPage() {
   // Live auctions only exist while bidding is enabled; otherwise the

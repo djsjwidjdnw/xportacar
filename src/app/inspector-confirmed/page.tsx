@@ -2,7 +2,10 @@ import { MailCheck } from "lucide-react";
 
 import { getTranslations } from "@/i18n/server";
 
-export const metadata = { title: "Email confirmed" };
+export async function generateMetadata() {
+  const t = await getTranslations("inspectorConfirm");
+  return { title: `${t("title")}` };
+}
 
 // Landing page for an INSPECTOR who clicked their email-confirmation link.
 // Inspectors sign in from the Inspector app, not the web, so this is a plain

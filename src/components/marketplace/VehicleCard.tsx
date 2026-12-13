@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 import { WatchlistButton } from "@/components/marketplace/WatchlistButton";
 import { useTranslations, useLocale } from "@/i18n/provider";
+import { enumLabel } from "@/i18n/labels";
 import { useBiddingEnabled } from "@/lib/bidding";
 import { useCurrency } from "@/lib/currency";
 import {
@@ -44,6 +45,7 @@ function AuctionVehicleCard({
   isAuthenticated = false,
 }: VehicleCardProps) {
   const t = useTranslations("common");
+  const tr = useTranslations();
   const locale = useLocale();
   const intlLocale = localeMap[locale] ?? "en-GB";
   const { format } = useCurrency();
@@ -162,8 +164,8 @@ function AuctionVehicleCard({
 
           <div className="flex flex-wrap gap-1.5 text-[11px]">
             <Spec icon={Gauge}><span>{formatKm(vehicle.mileage_km, intlLocale)}</span></Spec>
-            <Spec icon={Fuel}><span className="capitalize">{vehicle.fuel_type}</span></Spec>
-            <Spec><span className="capitalize">{vehicle.transmission}</span></Spec>
+            <Spec icon={Fuel}><span>{enumLabel(tr, "fuel", vehicle.fuel_type)}</span></Spec>
+            <Spec><span>{enumLabel(tr, "transmission", vehicle.transmission)}</span></Spec>
             <Spec icon={MapPin}><span>{vehicle.location_city}</span></Spec>
           </div>
 

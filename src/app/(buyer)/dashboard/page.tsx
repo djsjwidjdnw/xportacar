@@ -13,6 +13,7 @@ import { settleEndedAuctions } from "@/lib/auctions";
 import { getAppSettings } from "@/lib/settings";
 import { getTranslations, resolveLocale } from "@/i18n/server";
 import { auctionPhase, formatEur, formatRelativeTime } from "@/lib/utils";
+import { localizeNotification } from "@/lib/notification-text";
 
 const INTL_LOCALE: Record<string, string> = { en: "en-GB", de: "de-DE", fr: "fr-FR", ar: "ar-AE" };
 
@@ -23,9 +24,10 @@ export async function generateMetadata() {
 
 export default async function BuyerDashboardPage() {
   const supabase = await createClient();
-  const [tn, td, locale, { biddingEnabled }] = await Promise.all([
+  const [tn, td, troot, locale, { biddingEnabled }] = await Promise.all([
     getTranslations("nav"),
     getTranslations("dashboard"),
+    getTranslations(),
     resolveLocale(),
     getAppSettings(),
   ]);
@@ -361,8 +363,8 @@ export default async function BuyerDashboardPage() {
                     <Wallet className="size-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-grey-900">{n.title}</p>
-                    <p className="text-sm text-grey-600">{n.body}</p>
+                    <p className="font-medium text-grey-900">{localizeNotification(n, troot).title}</p>
+                    <p className="text-sm text-grey-600">{localizeNotification(n, troot).body}</p>
                   </div>
                   <span className="shrink-0 text-xs text-grey-500">
                     {formatRelativeTime(n.created_at, intl)}

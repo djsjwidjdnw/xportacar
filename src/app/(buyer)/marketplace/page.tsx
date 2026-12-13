@@ -9,9 +9,12 @@ import { LISTING_UNAVAILABLE_NOTICE } from "@/lib/listing-redirect";
 import { createClient } from "@/lib/supabase/server";
 import { getAppSettings } from "@/lib/settings";
 import { getTranslations } from "@/i18n/server";
-import { fetchVehiclesPage, fetchVehiclesCount, type MarketplaceSearchParams } from "./query";
+import { fetchVehiclesPage, fetchVehiclesCount, fetchListedMakes, type MarketplaceSearchParams } from "./query";
 
-export const metadata = { title: "Marketplace" };
+export async function generateMetadata() {
+  const t = await getTranslations("marketplace");
+  return { title: t("title") };
+}
 
 export default async function MarketplacePage({
   searchParams,
@@ -27,9 +30,10 @@ export default async function MarketplacePage({
   ]);
 
   // Page 0 only (20 rows) + a head-only total count — never the whole table.
-  const [{ vehicles: page0, hasMore }, total] = await Promise.all([
+  const [{ vehicles: page0, hasMore }, total, makes] = await Promise.all([
     fetchVehiclesPage(supabase, sp, 0, biddingEnabled),
     fetchVehiclesCount(supabase, sp, biddingEnabled),
+    fetchListedMakes(supabase, biddingEnabled),
   ]);
 
   // Watch state for just the first page's vehicles.
@@ -60,7 +64,7 @@ export default async function MarketplacePage({
         </header>
 
         <div className="rounded-2xl border border-grey-200 bg-white p-4 shadow-xs">
-          <MarketplaceFilters />
+          <MarketplaceFilters makes={makes} />
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-grey-600">

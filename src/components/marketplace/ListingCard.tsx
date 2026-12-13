@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { WatchlistButton } from "@/components/marketplace/WatchlistButton";
 import { useLocale, useTranslations } from "@/i18n/provider";
+import { enumLabel } from "@/i18n/labels";
 import { useCurrency } from "@/lib/currency";
 import { daysLeftLabel, listingDaysLeft, listingPrice, listingState } from "@/lib/listing";
 import { cn, formatKm, pickThumbnailPhoto, thumb } from "@/lib/utils";
@@ -111,8 +112,8 @@ export function ListingCard({
 
           <div className="flex flex-wrap gap-1.5 text-[11px]">
             <Spec icon={Gauge}><span>{formatKm(vehicle.mileage_km, intlLocale)}</span></Spec>
-            <Spec icon={Fuel}><span className="capitalize">{vehicle.fuel_type}</span></Spec>
-            <Spec><span className="capitalize">{vehicle.transmission}</span></Spec>
+            <Spec icon={Fuel}><span>{enumLabel(t, "fuel", vehicle.fuel_type)}</span></Spec>
+            <Spec><span>{enumLabel(t, "transmission", vehicle.transmission)}</span></Spec>
             <Spec icon={MapPin}><span>{vehicle.location_city}</span></Spec>
           </div>
 

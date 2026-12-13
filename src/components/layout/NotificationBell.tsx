@@ -13,7 +13,9 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
-import { cn, formatRelativeTime } from "@/lib/utils";
+import { cn, formatRelativeTime, intlLocale } from "@/lib/utils";
+import { useLocale, useTranslations } from "@/i18n/provider";
+import { localizeNotification } from "@/lib/notification-text";
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
@@ -45,6 +47,9 @@ export function NotificationBell({
   userId: string;
   initialNotifications: Notification[];
 }) {
+  const tb = useTranslations("bell");
+  const tr = useTranslations();
+  const intl = intlLocale(useLocale());
   const [rows, setRows] = useState<Notification[]>(initialNotifications);
   const [, startTransition] = useTransition();
 
@@ -110,7 +115,7 @@ export function NotificationBell({
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Notifications${unread ? ` — ${unread} unread` : ""}`}
+          aria-label={unread ? tb("unreadLabel", { count: unread }) : tb("title")}
           className="relative"
         >
           <Bell className="size-5 text-grey-600" />
@@ -126,25 +131,24 @@ export function NotificationBell({
       } />
       <DropdownMenuContent align="end" className="w-[360px] p-0">
         <div className="flex items-center justify-between border-b border-grey-100 px-4 py-3">
-          <p className="text-sm font-bold text-grey-900">Notifications</p>
+          <p className="text-sm font-bold text-grey-900">{tb("title")}</p>
           {unread > 0 && (
             <button
               type="button"
               onClick={markAll}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
             >
-              <Check className="size-3" /> Mark all read
+              <Check className="size-3" /> {tb("markAll")}
             </button>
           )}
         </div>
         {rows.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-grey-500">
-            You&apos;re all caught up.
-          </p>
+          <p className="px-4 py-10 text-center text-sm text-grey-500">{tb("empty")}</p>
         ) : (
           <ul className="max-h-[420px] divide-y divide-grey-100 overflow-y-auto">
             {rows.map((n) => {
               const Icon = ICONS[n.type] ?? Bell;
+              const text = localizeNotification(n, tr);
               const dest = notificationLink(n);
               return (
                 <li key={n.id} className={cn(
@@ -162,24 +166,25 @@ export function NotificationBell({
                         className="block"
                       >
                         <p className={cn("truncate text-sm", n.read ? "font-medium text-grey-800" : "font-bold text-grey-900")}>
-                          {n.title}
+                          {text.title}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-grey-600">{n.body}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-grey-600">{text.body}</p>
                       </Link>
                     ) : (
                       <>
                         <p className={cn("truncate text-sm", n.read ? "font-medium text-grey-800" : "font-bold text-grey-900")}>
-                          {n.title}
+                          {text.title}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-grey-600">{n.body}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-grey-600">{text.body}</p>
                       </>
                     )}
-                    <p className="mt-1 text-[11px] text-grey-500">{formatRelativeTime(n.created_at)}</p>
+                    {/* Relative time differs between server render and hydration ("23 s" vs "24 s"). */}
+                    <p className="mt-1 text-[11px] text-grey-500" suppressHydrationWarning>{formatRelativeTime(n.created_at, intl)}</p>
                   </div>
                   {!n.read && (
                     <button
                       type="button"
-                      aria-label="Mark as read"
+                      aria-label={tb("markRead")}
                       onClick={() => markOne(n.id)}
                       className="grid size-6 shrink-0 place-items-center rounded-md text-grey-400 hover:bg-white hover:text-brand-700"
                     >
@@ -193,7 +198,7 @@ export function NotificationBell({
         )}
         <div className="border-t border-grey-100 px-4 py-2 text-right">
           <Link href="/dashboard" className="text-xs font-semibold text-brand-700 hover:underline">
-            View all activity →
+            {tb("viewAll")}
           </Link>
         </div>
       </DropdownMenuContent>

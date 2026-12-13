@@ -175,7 +175,18 @@
     "clearFilters": "Filter zurücksetzen",
     "loadMore": "Mehr laden",
     "loadingMore": "Wird geladen…",
-    "listingUnavailable": "Dieses Angebot ist nicht mehr verfügbar."
+    "listingUnavailable": "Dieses Angebot ist nicht mehr verfügbar.",
+    "allMakes": "Alle Marken",
+    "allFuel": "Alle Kraftstoffe",
+    "allBody": "Alle Karosserieformen",
+    "allTransmissions": "Alle",
+    "filters": "Filter",
+    "filtersAndSort": "Filter & Sortierung",
+    "sortBy": "Sortieren nach",
+    "priceUpTo": "Bis {max}",
+    "priceBetween": "{min} – {max}",
+    "priceFrom": "Ab {min}",
+    "showResults": "Ergebnisse anzeigen"
   },
   "vehicle": {
     "specs": "Spezifikationen",
@@ -877,5 +888,198 @@
     "tryAgain": "Bitte versuchen Sie es erneut.",
     "submittedTitle": "Zahlungsnachweis gesendet",
     "submittedBody": "Unser Team prüft den Eingang. Sie haben jetzt 5 Werktage für die Überweisung."
+  },
+  "enums": {
+    "fuel": {
+      "petrol": "Benzin",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "electric": "Elektro"
+    },
+    "transmission": {
+      "automatic": "Automatik",
+      "manual": "Schaltgetriebe"
+    },
+    "body": {
+      "SUV": "SUV",
+      "Sedan": "Limousine",
+      "Coupe": "Coupé",
+      "Convertible": "Cabrio",
+      "Wagon": "Kombi",
+      "Hatchback": "Schrägheck",
+      "Crossover": "Crossover",
+      "Pickup": "Pick-up",
+      "Van": "Van",
+      "Truck": "Lkw"
+    },
+    "kyc": {
+      "pending": "ausstehend",
+      "verified": "verifiziert",
+      "rejected": "abgelehnt"
+    },
+    "kycDoc": {
+      "id_document": "Ausweisdokument",
+      "trade_license": "Gewerbeschein",
+      "utility_bill": "Versorgerrechnung",
+      "other": "Sonstiges Dokument"
+    },
+    "kycReview": {
+      "pending": "Ausstehend",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt"
+    },
+    "role": {
+      "buyer": "Käufer",
+      "admin": "Admin",
+      "inspector": "Inspektor",
+      "superadmin": "Superadmin"
+    }
+  },
+  "damagePanels": {
+    "front_bumper": "Stoßstange vorne",
+    "hood": "Motorhaube",
+    "windshield": "Windschutzscheibe",
+    "left_front_door": "Tür vorne links",
+    "left_rear_door": "Tür hinten links",
+    "left_fender": "Kotflügel links",
+    "right_front_door": "Tür vorne rechts",
+    "right_rear_door": "Tür hinten rechts",
+    "right_fender": "Kotflügel rechts",
+    "rear_bumper": "Stoßstange hinten",
+    "trunk_lid": "Kofferraumdeckel",
+    "roof": "Dach"
+  },
+  "watchlistUi": {
+    "add": "Zur Merkliste",
+    "remove": "Von der Merkliste entfernen",
+    "on": "Auf der Merkliste",
+    "added": "Zur Merkliste hinzugefügt",
+    "removed": "Von der Merkliste entfernt",
+    "failed": "Merkliste konnte nicht aktualisiert werden",
+    "empty": "Noch keine Fahrzeuge auf Ihrer Merkliste.",
+    "emptyHintBefore": "Fügen Sie Fahrzeuge über den ",
+    "emptyHintLink": "Marktplatz",
+    "emptyHintAfter": " hinzu."
+  },
+  "savedSearch": {
+    "button": "Suche speichern",
+    "title": "Suche speichern",
+    "description": "Springen Sie von Ihrem Dashboard direkt zu denselben Filtern zurück.",
+    "name": "Name",
+    "activeFilters": "Aktive Filter",
+    "cancel": "Abbrechen",
+    "save": "Suche speichern",
+    "saving": "Wird gespeichert…",
+    "signInTitle": "Anmeldung erforderlich",
+    "signInBody": "Melden Sie sich an, um Suchen zu speichern.",
+    "failed": "Suche konnte nicht gespeichert werden",
+    "saved": "Suche gespeichert",
+    "savedBody": "„{name}“ wurde zu Ihrem Dashboard hinzugefügt."
+  },
+  "profilePage": {
+    "metaTitle": "Profil",
+    "subtitle": "Verwalten Sie die Angaben Ihres Händlerkontos – sie erscheinen auf Ihrer Merkliste, Ihren Bestellungen und den Versandpapieren.",
+    "kycBadge": "KYC: {status}",
+    "memberSince": "Mitglied seit {when}",
+    "verifyTitle": "Konto verifizieren",
+    "verifyBody": "Laden Sie ein Foto Ihres amtlichen Ausweises hoch. Die Prüfung dauert in der Regel einen Werktag.",
+    "verifyBodyBusiness": "Laden Sie ein Foto Ihres amtlichen Ausweises und Ihres Gewerbescheins hoch. Die Prüfung dauert in der Regel einen Werktag.",
+    "reason": "Grund:",
+    "view": "ansehen",
+    "accountDetails": "Kontodaten"
+  },
+  "profileForm": {
+    "fullName": "Vollständiger Name",
+    "email": "E-Mail",
+    "companyName": "Firmenname",
+    "companyRegistration": "Handelsregisternummer",
+    "phone": "Telefon",
+    "country": "Land",
+    "countryPlaceholder": "Deutschland",
+    "avatarUrl": "Avatar-URL",
+    "language": "Sprache",
+    "save": "Änderungen speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Profil gespeichert",
+    "failed": "Profil konnte nicht gespeichert werden"
+  },
+  "errorsUi": {
+    "title": "Etwas ist schiefgelaufen",
+    "body": "Beim Laden dieser Seite ist ein unerwarteter Fehler aufgetreten. Versuchen Sie es erneut oder kehren Sie zum Marktplatz zurück.",
+    "tryAgain": "Erneut versuchen",
+    "backToMarketplace": "Zurück zum Marktplatz"
+  },
+  "appBanner": {
+    "label": "Die XportACar-App herunterladen",
+    "title": "Die XportACar-App",
+    "subtitle": "für ein besseres Erlebnis",
+    "download": "App laden",
+    "dismiss": "Schließen"
+  },
+  "gallery": {
+    "open": "Vollbild öffnen",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto",
+    "goTo": "Zu Foto {n}",
+    "position": "Foto {n} von {total}",
+    "close": "Schließen"
+  },
+  "bell": {
+    "markRead": "Als gelesen markieren",
+    "viewAll": "Alle Aktivitäten ansehen →",
+    "title": "Benachrichtigungen",
+    "unreadLabel": "Benachrichtigungen – {count} ungelesen",
+    "markAll": "Alle als gelesen markieren",
+    "empty": "Sie sind auf dem neuesten Stand."
+  },
+  "userMenu": {
+    "viewSite": "Zur Website",
+    "admin": "Admin"
+  },
+  "authUi": {
+    "backToSite": "← Zurück zu XportACar"
+  },
+  "welcomeUi": {
+    "toast": "Willkommen bei XportACar",
+    "body": "Ihr Händlerkonto ist bereit – stöbern Sie los."
+  },
+  "breadcrumb": {
+    "label": "Brotkrumennavigation",
+    "home": "Startseite"
+  },
+  "notif": {
+    "purchaseConfirmedTitle": "Kauf bestätigt",
+    "purchaseConfirmedBody": "{vehicle} gehört Ihnen. Wählen Sie den Versand und bestätigen Sie Ihre Bestellung, um Ihre Rechnung zu erhalten.",
+    "purchaseConfirmedBodyNoVehicle": "Wählen Sie den Versand und bestätigen Sie Ihre Bestellung, um Ihre Rechnung zu erhalten.",
+    "wonBuyNowTitle": "Sie haben diese Auktion gewonnen!",
+    "wonBuyNowBody": "Ihr Sofortkauf wurde erfasst. Unser Team meldet sich wegen des Versands.",
+    "wonAuctionTitle": "Sie haben die Auktion gewonnen!",
+    "wonAuctionBody": "Ihr Höchstgebot wurde angenommen. Prüfen Sie Ihre Rechnung und schließen Sie die Zahlung ab.",
+    "kycVerifiedTitle": "Ihr Konto ist verifiziert",
+    "kycVerifiedBody": "Willkommen an Bord – Sie können jetzt Fahrzeuge auf dem Marktplatz kaufen.",
+    "kycRejectedTitle": "Verifizierung abgelehnt",
+    "kycRejectedBody": "Unser Compliance-Team hat Ihre Unterlagen abgelehnt. Bitte laden Sie gut lesbare Dokumente erneut hoch.",
+    "kycPendingTitle": "Verifizierung ausstehend",
+    "kycPendingBody": "Ihr Konto wurde wieder auf „Prüfung ausstehend“ gesetzt.",
+    "outbidTitle": "Sie wurden überboten",
+    "outbidBody": "{vehicle} – neues Höchstgebot {amount}",
+    "outbidBodyNoVehicle": "Neues Höchstgebot {amount}",
+    "counterAcceptedTitle": "Gegenangebot angenommen",
+    "counterAcceptedBody": "Ihr Angebot über {amount} wurde angenommen. Die Auktion ist beendet.",
+    "counterDeclinedTitle": "Gegenangebot abgelehnt",
+    "counterDeclinedBody": "Ihr Gegenangebot über {amount} wurde nicht angenommen. Bieten Sie in der Auktion weiter."
+  },
+  "authErr": {
+    "enterEmailPassword": "Bitte geben Sie Ihre E-Mail-Adresse und Ihr Passwort ein.",
+    "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch.",
+    "emailNotConfirmed": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse – der Link ist in Ihrem Posteingang.",
+    "inspectorAccount": "Dies ist ein Inspektorkonto. Bitte melden Sie sich in der XportACar-Inspector-App an.",
+    "rateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
+    "required": "Bitte füllen Sie die Pflichtfelder aus.",
+    "passwordShort": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+    "companyRequired": "Für ein Geschäftskonto ist der Firmenname erforderlich.",
+    "emailTaken": "Mit dieser E-Mail-Adresse besteht bereits ein Konto. Melden Sie sich an oder setzen Sie Ihr Passwort zurück.",
+    "createFailed": "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+    "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
   }
 }

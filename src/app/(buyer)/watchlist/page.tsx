@@ -10,11 +10,15 @@ import { getTranslations } from "@/i18n/server";
 import { auctionPhase } from "@/lib/utils";
 import type { VehicleWithMedia } from "@/types";
 
-export const metadata = { title: "Watchlist" };
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: `${t("watchlist")}` };
+}
 
 export default async function WatchlistPage() {
   const supabase = await createClient();
   const t = await getTranslations("nav");
+  const tw = await getTranslations("watchlistUi");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
@@ -72,9 +76,9 @@ export default async function WatchlistPage() {
         </header>
         {active.length === 0 ? (
           <div className="grid place-items-center rounded-2xl border border-dashed border-grey-300 bg-white p-16 text-center">
-            <p className="text-base font-semibold text-grey-900">No vehicles on your watchlist yet.</p>
+            <p className="text-base font-semibold text-grey-900">{tw("empty")}</p>
             <p className="mt-1 text-sm text-grey-500">
-              Add cars from the <Link href="/marketplace" className="text-brand-700 hover:underline">marketplace</Link>.
+              {tw("emptyHintBefore")}<Link href="/marketplace" className="text-brand-700 hover:underline">{tw("emptyHintLink")}</Link>{tw("emptyHintAfter")}
             </p>
           </div>
         ) : (

@@ -22,6 +22,7 @@ export function UserMenu({
   variant?: "buyer" | "admin";
 }) {
   const t = useTranslations("nav");
+  const tu = useTranslations("userMenu");
   const [open, setOpen] = useState(false);
 
   // Close on Escape for keyboard users.
@@ -83,7 +84,7 @@ export function UserMenu({
             {variant === "admin" ? (
               <Link href="/marketplace" className={item} onClick={() => setOpen(false)}>
                 <ShoppingBag className="size-4 text-grey-500" />
-                View site
+                {tu("viewSite")}
               </Link>
             ) : (
               <Link href="/dashboard" className={item} onClick={() => setOpen(false)}>
@@ -100,7 +101,7 @@ export function UserMenu({
             {variant !== "admin" && isAdminUser && (
               <Link href="/admin/dashboard" className={item} onClick={() => setOpen(false)}>
                 <LayoutDashboard className="size-4 text-grey-500" />
-                Admin
+                {tu("admin")}
               </Link>
             )}
 

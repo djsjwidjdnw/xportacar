@@ -3,7 +3,10 @@ import Link from "next/link";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { getTranslations } from "@/i18n/server";
 
-export const metadata = { title: "Open a trade account" };
+export async function generateMetadata() {
+  const t = await getTranslations("auth");
+  return { title: `${t("registerTitle")}` };
+}
 
 export default async function RegisterPage() {
   const t = await getTranslations("auth");

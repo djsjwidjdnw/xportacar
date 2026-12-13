@@ -3,7 +3,10 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getTranslations } from "@/i18n/server";
 
-export const metadata = { title: "Sign in" };
+export async function generateMetadata() {
+  const t = await getTranslations("nav");
+  return { title: `${t("signIn")}` };
+}
 
 export default async function LoginPage({
   searchParams,

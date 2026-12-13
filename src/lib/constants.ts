@@ -35,7 +35,10 @@ export const MAKES = [
   "Nissan", "Porsche", "Toyota",
 ] as const;
 
-export const BODY_TYPES = ["All body types", "SUV", "Sedan", "Coupe", "Hatchback", "Pickup"] as const;
+// Body types the Inspector app offers (stored in English; labels via enums.body.*).
+export const BODY_TYPES = [
+  "All body types", "SUV", "Sedan", "Coupe", "Convertible", "Wagon", "Hatchback", "Crossover", "Pickup", "Van", "Truck",
+] as const;
 export const FUEL_TYPES = ["All fuel types", "petrol", "diesel", "hybrid", "electric"] as const;
 export const TRANSMISSIONS = ["All", "automatic", "manual"] as const;
 export const SORT_OPTIONS = [

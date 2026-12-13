@@ -9,6 +9,8 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
+import { useTranslations } from "@/i18n/provider";
+
 const DISMISS_KEY = "xpc_app_banner_dismissed";
 // Real App Store / Play Store (or landing-page) URL, supplied via env so the
 // banner stays hidden until the apps are actually published. When
@@ -17,6 +19,7 @@ const DISMISS_KEY = "xpc_app_banner_dismissed";
 const APP_DOWNLOAD_URL = process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL ?? "";
 
 export function AppDownloadBanner() {
+  const t = useTranslations("appBanner");
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export function AppDownloadBanner() {
       className="fixed inset-x-0 bottom-0 z-50 md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       role="dialog"
-      aria-label="Get the XportACar app"
+      aria-label={t("label")}
     >
       <div className="m-3 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 p-3 text-white shadow-lg ring-1 ring-brand-500/40">
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-sm">
@@ -54,8 +57,8 @@ export function AppDownloadBanner() {
           />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold leading-tight">Get the XportACar app</p>
-          <p className="truncate text-xs text-white/85">for a better experience</p>
+          <p className="text-sm font-bold leading-tight">{t("title")}</p>
+          <p className="truncate text-xs text-white/85">{t("subtitle")}</p>
         </div>
         <a
           href={APP_DOWNLOAD_URL}
@@ -63,12 +66,12 @@ export function AppDownloadBanner() {
           rel="noopener noreferrer"
           className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-bold text-brand-700 shadow-sm transition-colors hover:bg-white/90"
         >
-          Download App
+          {t("download")}
         </a>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss"
+          aria-label={t("dismiss")}
           className="shrink-0 rounded-md p-1.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
         >
           <X className="size-4" />

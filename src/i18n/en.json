@@ -175,7 +175,18 @@
     "clearFilters": "Clear filters",
     "loadMore": "Load more",
     "loadingMore": "Loading…",
-    "listingUnavailable": "This listing is no longer available."
+    "listingUnavailable": "This listing is no longer available.",
+    "allMakes": "All makes",
+    "allFuel": "All fuel types",
+    "allBody": "All body types",
+    "allTransmissions": "All",
+    "filters": "Filters",
+    "filtersAndSort": "Filters & sort",
+    "sortBy": "Sort by",
+    "priceUpTo": "Up to {max}",
+    "priceBetween": "{min} – {max}",
+    "priceFrom": "{min}+",
+    "showResults": "Show results"
   },
   "vehicle": {
     "specs": "Specifications",
@@ -877,5 +888,198 @@
     "tryAgain": "Please try again.",
     "submittedTitle": "Payment proof submitted",
     "submittedBody": "Our team will verify receipt. You now have 5 working days to complete the wire transfer."
+  },
+  "enums": {
+    "fuel": {
+      "petrol": "Petrol",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "electric": "Electric"
+    },
+    "transmission": {
+      "automatic": "Automatic",
+      "manual": "Manual"
+    },
+    "body": {
+      "SUV": "SUV",
+      "Sedan": "Sedan",
+      "Coupe": "Coupe",
+      "Convertible": "Convertible",
+      "Wagon": "Wagon",
+      "Hatchback": "Hatchback",
+      "Crossover": "Crossover",
+      "Pickup": "Pickup",
+      "Van": "Van",
+      "Truck": "Truck"
+    },
+    "kyc": {
+      "pending": "pending",
+      "verified": "verified",
+      "rejected": "rejected"
+    },
+    "kycDoc": {
+      "id_document": "ID document",
+      "trade_license": "Trade licence",
+      "utility_bill": "Utility bill",
+      "other": "Other document"
+    },
+    "kycReview": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "role": {
+      "buyer": "Buyer",
+      "admin": "Admin",
+      "inspector": "Inspector",
+      "superadmin": "Superadmin"
+    }
+  },
+  "damagePanels": {
+    "front_bumper": "Front bumper",
+    "hood": "Hood",
+    "windshield": "Windshield",
+    "left_front_door": "Left front door",
+    "left_rear_door": "Left rear door",
+    "left_fender": "Left fender",
+    "right_front_door": "Right front door",
+    "right_rear_door": "Right rear door",
+    "right_fender": "Right fender",
+    "rear_bumper": "Rear bumper",
+    "trunk_lid": "Trunk lid",
+    "roof": "Roof"
+  },
+  "watchlistUi": {
+    "add": "Add to watchlist",
+    "remove": "Remove from watchlist",
+    "on": "On watchlist",
+    "added": "Added to watchlist",
+    "removed": "Removed from watchlist",
+    "failed": "Couldn't update your watchlist",
+    "empty": "No vehicles on your watchlist yet.",
+    "emptyHintBefore": "Add cars from the ",
+    "emptyHintLink": "marketplace",
+    "emptyHintAfter": "."
+  },
+  "savedSearch": {
+    "button": "Save this search",
+    "title": "Save this search",
+    "description": "Quick-jump back to the same filter set from your dashboard.",
+    "name": "Name",
+    "activeFilters": "Active filters",
+    "cancel": "Cancel",
+    "save": "Save search",
+    "saving": "Saving…",
+    "signInTitle": "Sign in required",
+    "signInBody": "Sign in to save searches.",
+    "failed": "Couldn't save the search",
+    "saved": "Search saved",
+    "savedBody": "\"{name}\" was added to your dashboard."
+  },
+  "profilePage": {
+    "metaTitle": "Profile",
+    "subtitle": "Manage your trade account details — they appear on your watchlist, orders and shipping paperwork.",
+    "kycBadge": "KYC: {status}",
+    "memberSince": "Member since {when}",
+    "verifyTitle": "Verify your account",
+    "verifyBody": "Submit a photo of your government ID. Approval typically takes one business day.",
+    "verifyBodyBusiness": "Submit a photo of your government ID and your trade licence. Approval typically takes one business day.",
+    "reason": "Reason:",
+    "view": "view",
+    "accountDetails": "Account details"
+  },
+  "profileForm": {
+    "fullName": "Full name",
+    "email": "Email",
+    "companyName": "Company name",
+    "companyRegistration": "Company registration",
+    "phone": "Phone",
+    "country": "Country",
+    "countryPlaceholder": "Germany",
+    "avatarUrl": "Avatar URL",
+    "language": "Language",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Profile saved",
+    "failed": "Couldn't save your profile"
+  },
+  "errorsUi": {
+    "title": "Something went wrong",
+    "body": "We hit an unexpected error loading this page. You can try again or head back to the marketplace.",
+    "tryAgain": "Try again",
+    "backToMarketplace": "Back to marketplace"
+  },
+  "appBanner": {
+    "label": "Get the XportACar app",
+    "title": "Get the XportACar app",
+    "subtitle": "for a better experience",
+    "download": "Download app",
+    "dismiss": "Dismiss"
+  },
+  "gallery": {
+    "open": "Open fullscreen",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "goTo": "Go to photo {n}",
+    "position": "Photo {n} of {total}",
+    "close": "Close"
+  },
+  "bell": {
+    "markRead": "Mark as read",
+    "viewAll": "View all activity →",
+    "title": "Notifications",
+    "unreadLabel": "Notifications — {count} unread",
+    "markAll": "Mark all read",
+    "empty": "You're all caught up."
+  },
+  "userMenu": {
+    "viewSite": "View site",
+    "admin": "Admin"
+  },
+  "authUi": {
+    "backToSite": "← Back to XportACar"
+  },
+  "welcomeUi": {
+    "toast": "Welcome to XportACar",
+    "body": "Your trade account is ready — start browsing."
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "home": "Home"
+  },
+  "notif": {
+    "purchaseConfirmedTitle": "Purchase confirmed",
+    "purchaseConfirmedBody": "{vehicle} is yours. Choose shipping and confirm your order to receive your invoice.",
+    "purchaseConfirmedBodyNoVehicle": "Choose shipping and confirm your order to receive your invoice.",
+    "wonBuyNowTitle": "You won this auction!",
+    "wonBuyNowBody": "Your Buy-Now purchase has been recorded. Our team will be in touch about shipping.",
+    "wonAuctionTitle": "You won the auction!",
+    "wonAuctionBody": "Your winning bid was accepted. Review your invoice and complete payment.",
+    "kycVerifiedTitle": "Your account is verified",
+    "kycVerifiedBody": "Welcome aboard — you can now buy vehicles on the marketplace.",
+    "kycRejectedTitle": "Verification was declined",
+    "kycRejectedBody": "Our compliance team declined your submission. Please re-upload clear documents.",
+    "kycPendingTitle": "Verification pending",
+    "kycPendingBody": "Your account has been moved back to pending review.",
+    "outbidTitle": "You have been outbid",
+    "outbidBody": "{vehicle} — new top bid {amount}",
+    "outbidBodyNoVehicle": "New top bid {amount}",
+    "counterAcceptedTitle": "Counter-offer accepted",
+    "counterAcceptedBody": "Your offer of {amount} was accepted. The auction has been closed.",
+    "counterDeclinedTitle": "Counter-offer declined",
+    "counterDeclinedBody": "Your counter-offer of {amount} was not accepted. Continue bidding in the auction."
+  },
+  "authErr": {
+    "enterEmailPassword": "Please enter your email and password.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "emailNotConfirmed": "Please confirm your email address first — check your inbox for the link.",
+    "inspectorAccount": "This is an inspector account. Please use the XportACar Inspector app to sign in.",
+    "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+    "required": "Please fill in the required fields.",
+    "passwordShort": "Password must be at least 8 characters.",
+    "companyRequired": "Company name is required for a business account.",
+    "emailTaken": "An account with this email already exists. Sign in, or reset your password if you've forgotten it.",
+    "createFailed": "Could not create the account. Please try again.",
+    "generic": "Something went wrong. Please try again."
   }
 }

@@ -3,10 +3,14 @@ import { Mail, Building2, MapPin, Clock, ChevronDown, LifeBuoy, FileText, Shield
 
 import { getTranslations } from "@/i18n/server";
 
-export const metadata = { title: "Support — XportACar" };
+export async function generateMetadata() {
+  const t = await getTranslations("support");
+  return { title: `${t("title")} — XportACar` };
+}
 
 export default async function SupportPage() {
   const t = await getTranslations("support");
+  const tl = await getTranslations();
 
   const faqs = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
     q: t(`q${n}q`),
@@ -100,11 +104,11 @@ export default async function SupportPage() {
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3 border-t border-grey-100 pt-6 text-sm">
           <Link href="/privacy" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-grey-600 hover:bg-grey-50 hover:text-brand-700">
             <ShieldCheck className="size-4" />
-            Privacy Policy
+            {tl("privacy.title")}
           </Link>
           <Link href="/terms" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-grey-600 hover:bg-grey-50 hover:text-brand-700">
             <FileText className="size-4" />
-            Terms of Service
+            {tl("terms.title")}
           </Link>
         </div>
       </div>

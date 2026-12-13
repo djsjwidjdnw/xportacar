@@ -14,23 +14,40 @@ import {
 } from "@/components/ui/sheet";
 
 import { BODY_TYPES, FUEL_TYPES, MAKES, SORT_OPTIONS, TRANSMISSIONS } from "@/lib/constants";
-import { useTranslations } from "@/i18n/provider";
+import { useLocale, useTranslations } from "@/i18n/provider";
+import { enumLabel } from "@/i18n/labels";
+import { intlLocale } from "@/lib/utils";
 
-const PRICE_RANGES = [
-  { value: "any",    label: "marketplace.anyPrice" },
-  { value: "0-50",   label: "Up to €50k" },
-  { value: "50-80",  label: "€50k – €80k" },
-  { value: "80-120", label: "€80k – €120k" },
-  { value: "120+",   label: "€120k+" },
+// value = the ?price= param the query understands (thousands of EUR).
+const PRICE_RANGES: { value: string; min?: number; max?: number }[] = [
+  { value: "any" },
+  { value: "0-50", max: 50_000 },
+  { value: "50-80", min: 50_000, max: 80_000 },
+  { value: "80-120", min: 80_000, max: 120_000 },
+  { value: "120+", min: 120_000 },
 ];
 
-const YEARS = ["any", "2024", "2023", "2022", "2021", "2020", "2019", "2018"];
+// Next model year down to 2000 (was a fixed 2018–2024 list).
+const YEARS = (() => {
+  const top = new Date().getFullYear() + 1;
+  return ["any", ...Array.from({ length: top - 1999 }, (_, i) => String(top - i))];
+})();
 
-export function MarketplaceFilters() {
+export function MarketplaceFilters({ makes }: { makes?: string[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const t = useTranslations();
+  const locale = useLocale();
+  const eur = (n: number) =>
+    new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+  const priceLabel = (p: (typeof PRICE_RANGES)[number]) =>
+    p.min == null && p.max == null ? t("marketplace.anyPrice")
+    : p.min == null ? t("marketplace.priceUpTo", { max: eur(p.max!) })
+    : p.max == null ? t("marketplace.priceFrom", { min: eur(p.min) })
+    : t("marketplace.priceBetween", { min: eur(p.min), max: eur(p.max) });
+  // Makes of the cars actually listed (from the page); the fixed list is the fallback.
+  const makeOptions = ["All makes", ...((makes && makes.length ? makes : MAKES.slice(1)) as string[])];
 
   const get = useCallback((k: string, fallback = "") => params.get(k) ?? fallback, [params]);
 
@@ -70,17 +87,17 @@ export function MarketplaceFilters() {
   const filterFields = (
     <>
       <FilterSelect label={t("marketplace.filterMake")} value={get("make", "All makes")} onChange={(v) => update("make", v)}
-        options={MAKES.map((m) => ({ value: m, label: m }))} />
+        options={makeOptions.map((m) => ({ value: m, label: m === "All makes" ? t("marketplace.allMakes") : m }))} />
       <FilterSelect label={t("marketplace.filterYear")} value={get("year", "any")} onChange={(v) => update("year", v)}
         options={YEARS.map((y) => ({ value: y, label: y === "any" ? t("marketplace.anyYear") : y }))} />
       <FilterSelect label={t("marketplace.filterPriceRange")} value={get("price", "any")} onChange={(v) => update("price", v)}
-        options={PRICE_RANGES.map((p) => ({ value: p.value, label: p.label.startsWith("marketplace.") ? t(p.label) : p.label }))} />
+        options={PRICE_RANGES.map((p) => ({ value: p.value, label: priceLabel(p) }))} />
       <FilterSelect label={t("marketplace.filterFuel")} value={get("fuel", "All fuel types")} onChange={(v) => update("fuel", v)}
-        options={FUEL_TYPES.map((f) => ({ value: f, label: f === "All fuel types" ? f : f.charAt(0).toUpperCase() + f.slice(1) }))} />
+        options={FUEL_TYPES.map((f) => ({ value: f, label: f === "All fuel types" ? t("marketplace.allFuel") : enumLabel(t, "fuel", f) }))} />
       <FilterSelect label={t("marketplace.filterBody")} value={get("body", "All body types")} onChange={(v) => update("body", v)}
-        options={BODY_TYPES.map((b) => ({ value: b, label: b }))} />
+        options={BODY_TYPES.map((b) => ({ value: b, label: b === "All body types" ? t("marketplace.allBody") : enumLabel(t, "body", b) }))} />
       <FilterSelect label={t("marketplace.filterTransmission")} value={get("transmission", "All")} onChange={(v) => update("transmission", v)}
-        options={TRANSMISSIONS.map((t) => ({ value: t, label: t === "All" ? "All" : t.charAt(0).toUpperCase() + t.slice(1) }))} />
+        options={TRANSMISSIONS.map((x) => ({ value: x, label: x === "All" ? t("marketplace.allTransmissions") : enumLabel(t, "transmission", x) }))} />
     </>
   );
 
@@ -108,7 +125,7 @@ export function MarketplaceFilters() {
                 className="relative h-11 w-full justify-center sm:w-auto md:hidden"
               >
                 <Filter className="size-4" />
-                Filters
+                {t("marketplace.filters")}
                 {activeFilterCount > 0 && (
                   <span className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
                     {activeFilterCount}
@@ -119,11 +136,11 @@ export function MarketplaceFilters() {
           />
           <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-2xl">
             <SheetHeader>
-              <SheetTitle>Filters &amp; sort</SheetTitle>
+              <SheetTitle>{t("marketplace.filtersAndSort")}</SheetTitle>
             </SheetHeader>
             <div className="space-y-3 px-4 pb-6">
               <div>
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-grey-500">Sort by</p>
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-grey-500">{t("marketplace.sortBy")}</p>
                 <Select value={get("sort", "ending_soon")} onValueChange={(v) => update("sort", v as string)}>
                   <SelectTrigger size="default" className="h-11 w-full">
                     <SlidersHorizontal className="size-4 text-grey-500" />
@@ -137,7 +154,7 @@ export function MarketplaceFilters() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-grey-500">Filters</p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-grey-500">{t("marketplace.filters")}</p>
                 <div className="grid gap-2">{filterFields}</div>
               </div>
               {activeFilterCount > 0 && (
@@ -157,7 +174,7 @@ export function MarketplaceFilters() {
               <SheetClose
                 render={
                   <Button className="h-11 w-full">
-                    Show {/* count handled by route — closes the sheet */} results
+                    {t("marketplace.showResults")}
                   </Button>
                 }
               />

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "@/i18n/provider";
 
 export function PhotoGallery({
   photos, alt,
@@ -11,6 +12,7 @@ export function PhotoGallery({
   photos: { url: string; caption: string | null }[];
   alt: string;
 }) {
+  const tg = useTranslations("gallery");
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   // Neutral local placeholder when there are no photos — never a random stock car.
@@ -55,7 +57,7 @@ export function PhotoGallery({
           <button
             type="button"
             onClick={() => setLightbox(true)}
-            aria-label="Open fullscreen"
+            aria-label={tg("open")}
             className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-grey-900/70 text-white opacity-0 backdrop-blur transition-opacity hover:bg-grey-900/85 group-hover:opacity-100"
           >
             <Maximize2 className="size-4" />
@@ -64,14 +66,14 @@ export function PhotoGallery({
           {safe.length > 1 && (
             <>
               <Button
-                variant="outline" size="icon" aria-label="Previous photo"
+                variant="outline" size="icon" aria-label={tg("previous")}
                 onClick={prev}
                 className="absolute left-3 top-1/2 size-10 -translate-y-1/2 rounded-full bg-white/90 shadow"
               >
                 <ChevronLeft className="size-5" />
               </Button>
               <Button
-                variant="outline" size="icon" aria-label="Next photo"
+                variant="outline" size="icon" aria-label={tg("next")}
                 onClick={next}
                 className="absolute right-3 top-1/2 size-10 -translate-y-1/2 rounded-full bg-white/90 shadow"
               >
@@ -92,7 +94,7 @@ export function PhotoGallery({
                 key={p.url + i}
                 onClick={() => setIndex(i)}
                 type="button"
-                aria-label={`Go to photo ${i + 1}`}
+                aria-label={tg("goTo", { n: i + 1 })}
                 className={cn(
                   "shrink-0 overflow-hidden rounded-lg ring-1 transition-all",
                   i === index
@@ -121,14 +123,14 @@ export function PhotoGallery({
           className="fixed inset-0 z-50 flex items-center justify-center bg-grey-900/95 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label={`Photo ${index + 1} of ${safe.length}`}
+          aria-label={tg("position", { n: index + 1, total: safe.length })}
           onClick={() => setLightbox(false)}
         >
           {/* Close */}
           <button
             type="button"
             onClick={() => setLightbox(false)}
-            aria-label="Close"
+            aria-label={tg("close")}
             className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
           >
             <X className="size-5" />
@@ -144,7 +146,7 @@ export function PhotoGallery({
             <>
               <button
                 type="button"
-                aria-label="Previous photo"
+                aria-label={tg("previous")}
                 onClick={(e) => { e.stopPropagation(); prev(); }}
                 className="absolute left-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
               >
@@ -152,7 +154,7 @@ export function PhotoGallery({
               </button>
               <button
                 type="button"
-                aria-label="Next photo"
+                aria-label={tg("next")}
                 onClick={(e) => { e.stopPropagation(); next(); }}
                 className="absolute right-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
               >

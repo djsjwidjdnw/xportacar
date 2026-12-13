@@ -7,6 +7,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { useLocale, useTranslations } from "@/i18n/provider";
+import { damagePanelLabel } from "@/i18n/labels";
 import { cn, intlLocale } from "@/lib/utils";
 import type { VehicleDamage } from "@/types";
 import { PaintThicknessReport, type PaintThicknessReading } from "@/components/vehicle/PaintThicknessReport";
@@ -36,6 +37,7 @@ export function ConditionReport({
   paintReadings?: PaintThicknessReading[];
 }) {
   const t = useTranslations("vehicle");
+  const tr = useTranslations();
   const locale = useLocale();
 
   // Only "real" readings count — a null reading_microns coerces to 0 upstream,

@@ -175,7 +175,18 @@
     "clearFilters": "Effacer les filtres",
     "loadMore": "Charger plus",
     "loadingMore": "Chargement…",
-    "listingUnavailable": "Cette annonce n'est plus disponible."
+    "listingUnavailable": "Cette annonce n'est plus disponible.",
+    "allMakes": "Toutes les marques",
+    "allFuel": "Tous les carburants",
+    "allBody": "Toutes les carrosseries",
+    "allTransmissions": "Toutes",
+    "filters": "Filtres",
+    "filtersAndSort": "Filtres et tri",
+    "sortBy": "Trier par",
+    "priceUpTo": "Jusqu'à {max}",
+    "priceBetween": "{min} – {max}",
+    "priceFrom": "À partir de {min}",
+    "showResults": "Voir les résultats"
   },
   "vehicle": {
     "specs": "Spécifications",
@@ -877,5 +888,198 @@
     "tryAgain": "Veuillez réessayer.",
     "submittedTitle": "Preuve de paiement envoyée",
     "submittedBody": "Notre équipe va vérifier la réception. Vous disposez maintenant de 5 jours ouvrés pour effectuer le virement."
+  },
+  "enums": {
+    "fuel": {
+      "petrol": "Essence",
+      "diesel": "Diesel",
+      "hybrid": "Hybride",
+      "electric": "Électrique"
+    },
+    "transmission": {
+      "automatic": "Automatique",
+      "manual": "Manuelle"
+    },
+    "body": {
+      "SUV": "SUV",
+      "Sedan": "Berline",
+      "Coupe": "Coupé",
+      "Convertible": "Cabriolet",
+      "Wagon": "Break",
+      "Hatchback": "Compacte",
+      "Crossover": "Crossover",
+      "Pickup": "Pick-up",
+      "Van": "Fourgon",
+      "Truck": "Camion"
+    },
+    "kyc": {
+      "pending": "en attente",
+      "verified": "vérifié",
+      "rejected": "refusé"
+    },
+    "kycDoc": {
+      "id_document": "Pièce d'identité",
+      "trade_license": "Licence commerciale",
+      "utility_bill": "Facture de services",
+      "other": "Autre document"
+    },
+    "kycReview": {
+      "pending": "En attente",
+      "approved": "Approuvé",
+      "rejected": "Refusé"
+    },
+    "role": {
+      "buyer": "Acheteur",
+      "admin": "Admin",
+      "inspector": "Inspecteur",
+      "superadmin": "Superadmin"
+    }
+  },
+  "damagePanels": {
+    "front_bumper": "Pare-chocs avant",
+    "hood": "Capot",
+    "windshield": "Pare-brise",
+    "left_front_door": "Porte avant gauche",
+    "left_rear_door": "Porte arrière gauche",
+    "left_fender": "Aile gauche",
+    "right_front_door": "Porte avant droite",
+    "right_rear_door": "Porte arrière droite",
+    "right_fender": "Aile droite",
+    "rear_bumper": "Pare-chocs arrière",
+    "trunk_lid": "Couvercle de coffre",
+    "roof": "Toit"
+  },
+  "watchlistUi": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris",
+    "on": "Dans vos favoris",
+    "added": "Ajouté aux favoris",
+    "removed": "Retiré des favoris",
+    "failed": "Impossible de mettre à jour vos favoris",
+    "empty": "Aucun véhicule dans vos favoris pour l'instant.",
+    "emptyHintBefore": "Ajoutez des véhicules depuis la ",
+    "emptyHintLink": "marketplace",
+    "emptyHintAfter": "."
+  },
+  "savedSearch": {
+    "button": "Enregistrer cette recherche",
+    "title": "Enregistrer cette recherche",
+    "description": "Retrouvez les mêmes filtres en un clic depuis votre tableau de bord.",
+    "name": "Nom",
+    "activeFilters": "Filtres actifs",
+    "cancel": "Annuler",
+    "save": "Enregistrer la recherche",
+    "saving": "Enregistrement…",
+    "signInTitle": "Connexion requise",
+    "signInBody": "Connectez-vous pour enregistrer des recherches.",
+    "failed": "Impossible d'enregistrer la recherche",
+    "saved": "Recherche enregistrée",
+    "savedBody": "« {name} » a été ajoutée à votre tableau de bord."
+  },
+  "profilePage": {
+    "metaTitle": "Profil",
+    "subtitle": "Gérez les informations de votre compte professionnel — elles figurent sur vos favoris, vos commandes et vos documents d'expédition.",
+    "kycBadge": "KYC : {status}",
+    "memberSince": "Membre depuis {when}",
+    "verifyTitle": "Vérifiez votre compte",
+    "verifyBody": "Envoyez une photo de votre pièce d'identité officielle. La validation prend généralement un jour ouvré.",
+    "verifyBodyBusiness": "Envoyez une photo de votre pièce d'identité officielle et de votre licence commerciale. La validation prend généralement un jour ouvré.",
+    "reason": "Motif :",
+    "view": "voir",
+    "accountDetails": "Informations du compte"
+  },
+  "profileForm": {
+    "fullName": "Nom complet",
+    "email": "E-mail",
+    "companyName": "Nom de l'entreprise",
+    "companyRegistration": "Numéro d'immatriculation",
+    "phone": "Téléphone",
+    "country": "Pays",
+    "countryPlaceholder": "France",
+    "avatarUrl": "URL de l'avatar",
+    "language": "Langue",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Profil enregistré",
+    "failed": "Impossible d'enregistrer votre profil"
+  },
+  "errorsUi": {
+    "title": "Une erreur est survenue",
+    "body": "Une erreur inattendue s'est produite lors du chargement de cette page. Réessayez ou revenez à la marketplace.",
+    "tryAgain": "Réessayer",
+    "backToMarketplace": "Retour à la marketplace"
+  },
+  "appBanner": {
+    "label": "Télécharger l'application XportACar",
+    "title": "L'application XportACar",
+    "subtitle": "pour une meilleure expérience",
+    "download": "Télécharger",
+    "dismiss": "Fermer"
+  },
+  "gallery": {
+    "open": "Plein écran",
+    "previous": "Photo précédente",
+    "next": "Photo suivante",
+    "goTo": "Aller à la photo {n}",
+    "position": "Photo {n} sur {total}",
+    "close": "Fermer"
+  },
+  "bell": {
+    "markRead": "Marquer comme lu",
+    "viewAll": "Voir toute l'activité →",
+    "title": "Notifications",
+    "unreadLabel": "Notifications — {count} non lues",
+    "markAll": "Tout marquer comme lu",
+    "empty": "Vous êtes à jour."
+  },
+  "userMenu": {
+    "viewSite": "Voir le site",
+    "admin": "Admin"
+  },
+  "authUi": {
+    "backToSite": "← Retour à XportACar"
+  },
+  "welcomeUi": {
+    "toast": "Bienvenue sur XportACar",
+    "body": "Votre compte professionnel est prêt — commencez à parcourir les annonces."
+  },
+  "breadcrumb": {
+    "label": "Fil d'Ariane",
+    "home": "Accueil"
+  },
+  "notif": {
+    "purchaseConfirmedTitle": "Achat confirmé",
+    "purchaseConfirmedBody": "{vehicle} est à vous. Choisissez la livraison et confirmez votre commande pour recevoir votre facture.",
+    "purchaseConfirmedBodyNoVehicle": "Choisissez la livraison et confirmez votre commande pour recevoir votre facture.",
+    "wonBuyNowTitle": "Vous avez remporté cette enchère !",
+    "wonBuyNowBody": "Votre achat immédiat a été enregistré. Notre équipe vous contactera au sujet de la livraison.",
+    "wonAuctionTitle": "Vous avez remporté l'enchère !",
+    "wonAuctionBody": "Votre offre gagnante a été acceptée. Consultez votre facture et finalisez le paiement.",
+    "kycVerifiedTitle": "Votre compte est vérifié",
+    "kycVerifiedBody": "Bienvenue — vous pouvez désormais acheter des véhicules sur la marketplace.",
+    "kycRejectedTitle": "Vérification refusée",
+    "kycRejectedBody": "Notre équipe conformité a refusé vos documents. Veuillez envoyer à nouveau des documents lisibles.",
+    "kycPendingTitle": "Vérification en attente",
+    "kycPendingBody": "Votre compte est de nouveau en attente de vérification.",
+    "outbidTitle": "Votre offre a été dépassée",
+    "outbidBody": "{vehicle} — nouvelle meilleure offre {amount}",
+    "outbidBodyNoVehicle": "Nouvelle meilleure offre {amount}",
+    "counterAcceptedTitle": "Contre-offre acceptée",
+    "counterAcceptedBody": "Votre offre de {amount} a été acceptée. L'enchère est clôturée.",
+    "counterDeclinedTitle": "Contre-offre refusée",
+    "counterDeclinedBody": "Votre contre-offre de {amount} n'a pas été acceptée. Continuez à enchérir."
+  },
+  "authErr": {
+    "enterEmailPassword": "Veuillez saisir votre e-mail et votre mot de passe.",
+    "invalidCredentials": "L'e-mail ou le mot de passe est incorrect.",
+    "emailNotConfirmed": "Veuillez d'abord confirmer votre adresse e-mail — le lien se trouve dans votre boîte de réception.",
+    "inspectorAccount": "Il s'agit d'un compte inspecteur. Veuillez vous connecter dans l'application XportACar Inspector.",
+    "rateLimited": "Trop de tentatives. Veuillez patienter quelques minutes et réessayer.",
+    "required": "Veuillez remplir les champs obligatoires.",
+    "passwordShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "companyRequired": "Le nom de l'entreprise est obligatoire pour un compte professionnel.",
+    "emailTaken": "Un compte existe déjà avec cet e-mail. Connectez-vous ou réinitialisez votre mot de passe.",
+    "createFailed": "Impossible de créer le compte. Veuillez réessayer.",
+    "generic": "Une erreur est survenue. Veuillez réessayer."
   }
 }

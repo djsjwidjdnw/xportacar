@@ -15,43 +15,45 @@ import {
 } from "@/app/(buyer)/profile/actions";
 import { LOCALE_NAMES, SUPPORTED_LOCALES, type Locale } from "@/lib/constants";
 import type { Profile } from "@/types";
+import { useTranslations } from "@/i18n/provider";
 
 const initialState: ProfileFormState = { ok: false };
 
 export function ProfileEditForm({ profile }: { profile: Profile }) {
+  const t = useTranslations("profileForm");
   const [state, formAction, isPending] = useActionState(updateProfileAction, initialState);
 
   // Surface action result via toast.
   useEffect(() => {
-    if (state?.ok && state.message) toast.ok("Profile saved", state.message);
-    if (!state?.ok && state?.error) toast.err("Couldn't save profile", state.error);
-  }, [state]);
+    if (state?.ok && state.message) toast.ok(t("saved"));
+    if (!state?.ok && state?.error) toast.err(t("failed"), state.error);
+  }, [state, t]);
 
   return (
     <form action={formAction} className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Full name" required>
+        <Field label={t("fullName")} required>
           <Input name="full_name" defaultValue={profile.full_name ?? ""} required className="h-11" placeholder="Klaus Weber" autoComplete="name" />
         </Field>
-        <Field label="Email">
+        <Field label={t("email")}>
           <Input value={profile.email ?? ""} disabled className="h-11 bg-grey-50" />
         </Field>
-        <Field label="Company name">
+        <Field label={t("companyName")}>
           <Input name="company_name" defaultValue={profile.company_name ?? ""} className="h-11" placeholder="AutoHaus Weber GmbH" autoComplete="organization" />
         </Field>
-        <Field label="Company registration">
+        <Field label={t("companyRegistration")}>
           <Input name="company_registration" defaultValue={profile.company_registration ?? ""} className="h-11" placeholder="DE123456789" />
         </Field>
-        <Field label="Phone">
+        <Field label={t("phone")}>
           <Input name="phone" defaultValue={profile.phone ?? ""} className="h-11" placeholder="+49 30 12345678" autoComplete="tel" />
         </Field>
-        <Field label="Country">
-          <Input name="country" defaultValue={profile.country ?? ""} className="h-11" placeholder="Germany" autoComplete="country-name" />
+        <Field label={t("country")}>
+          <Input name="country" defaultValue={profile.country ?? ""} className="h-11" placeholder={t("countryPlaceholder")} autoComplete="country-name" />
         </Field>
-        <Field label="Avatar URL">
+        <Field label={t("avatarUrl")}>
           <Input name="avatar_url" defaultValue={profile.avatar_url ?? ""} className="h-11" placeholder="https://…" />
         </Field>
-        <Field label="Language">
+        <Field label={t("language")}>
           <input type="hidden" name="language" value={profile.language ?? "en"} id="lang-hidden" />
           <LanguageSelect defaultValue={(profile.language as Locale) ?? "en"} />
         </Field>
@@ -61,12 +63,12 @@ export function ProfileEditForm({ profile }: { profile: Profile }) {
         <p className="rounded-md bg-error-50 px-3 py-2 text-sm text-error-700">{state.error}</p>
       )}
       {state?.ok && state.message && (
-        <p className="rounded-md bg-success-50 px-3 py-2 text-sm text-success-700">{state.message}</p>
+        <p className="rounded-md bg-success-50 px-3 py-2 text-sm text-success-700">{t("saved")}</p>
       )}
 
       <div className="flex justify-end gap-2">
         <Button type="submit" size="lg" disabled={isPending} className="h-11 px-6">
-          {isPending ? "Saving…" : "Save changes"}
+          {isPending ? t("saving") : t("save")}
         </Button>
       </div>
     </form>

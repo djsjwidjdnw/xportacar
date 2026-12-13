@@ -7,7 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getTranslations } from "@/i18n/server";
 import type { Profile } from "@/types";
 
-export const metadata = { title: "Verification status" };
+export async function generateMetadata() {
+  const t = await getTranslations("kyc");
+  return { title: `${t("pendingTitle")}` };
+}
 
 export default async function PendingVerificationPage() {
   const supabase = await createClient();

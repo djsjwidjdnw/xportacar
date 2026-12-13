@@ -14,10 +14,11 @@ export function WelcomeToast() {
   const params = useSearchParams();
   const router = useRouter();
   const t = useTranslations("common");
+  const tw = useTranslations("welcomeUi");
 
   useEffect(() => {
     if (params.get("welcome") === "1") {
-      toast.ok("Welcome to XportACar", "Your trade account is ready — start browsing.");
+      toast.ok(tw("toast"), tw("body"));
       const next = new URLSearchParams(params.toString());
       next.delete("welcome");
       router.replace(`${window.location.pathname}${next.toString() ? `?${next.toString()}` : ""}`, { scroll: false });

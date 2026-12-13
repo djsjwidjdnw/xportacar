@@ -17,6 +17,7 @@ import { BuyPanel } from "@/components/vehicle/BuyPanel";
 import { WatchlistButton } from "@/components/marketplace/WatchlistButton";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeVehicleRow } from "@/lib/supabase/normalize";
+import { enumLabel } from "@/i18n/labels";
 import { getTranslations } from "@/i18n/server";
 import { getAppSettings } from "@/lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "@/lib/listing";
@@ -317,9 +318,11 @@ export default async function VehicleDetailPage({
                 {!biddingEnabled && state === "expired" && (
                   <Badge className="bg-grey-800 text-white">{t("listing.expired")}</Badge>
                 )}
-                <Badge variant="outline" className="border-grey-200 text-grey-600">
-                  {v.body_type}
-                </Badge>
+                {v.body_type && (
+                  <Badge variant="outline" className="border-grey-200 text-grey-600">
+                    {enumLabel(t, "body", v.body_type)}
+                  </Badge>
+                )}
                 <span className="inline-flex items-center gap-1 text-sm text-grey-500">
                   <MapPin className="size-3.5" />
                   {v.location_city}, {v.location_country}
