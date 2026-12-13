@@ -23,6 +23,7 @@ import { listingDaysLeft, listingPrice, listingState } from "@/lib/listing";
 import { getVehicleMarketPrices, marketPricesEnabled } from "@/lib/market-prices";
 import { formatEur, formatRelativeTime } from "@/lib/utils";
 import type { VehicleWithMedia } from "@/types";
+import { signVehicleDocs } from "@/lib/vehicleDocs";
 
 export const metadata = { title: "Vehicle · Admin" };
 
@@ -49,9 +50,10 @@ export default async function AdminVehicleDetailPage({
   const { biddingEnabled } = await getAppSettings();
   const v: VehicleWithMedia = normalizeVehicleRow(vehicle as unknown as Record<string, unknown>);
   const paintThicknessUrl = v.vehicle_photos.find((p) => p.category === "paint_thickness")?.url ?? null;
-  const photos = v.vehicle_photos
+  // Seller documents are in the private bucket: signed URLs for this admin.
+  const photos = (await signVehicleDocs(supabase, v.vehicle_photos
     .filter((p) => p.category !== "paint_thickness")
-    .sort((a, b) => a.sort_order - b.sort_order)
+    .sort((a, b) => a.sort_order - b.sort_order)))
     .map((p) => ({ url: p.url, caption: p.caption }));
   const auction = v.auctions[0];
   // Fixed-price listing view of the same auctions row (bidding off).

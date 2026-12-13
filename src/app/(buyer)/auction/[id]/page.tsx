@@ -74,6 +74,7 @@ export default async function AuctionPage({
 
   const bids = (bidsRows ?? []) as unknown as BidWithBidder[];
   const photos = (v.vehicle_photos ?? [])
+    .filter((p) => p.category !== "paint_thickness" && p.category !== "documents")
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((p) => ({ url: p.url, caption: p.caption }));
   const vehicleTitle = `${v.year} ${v.make} ${v.model}`;

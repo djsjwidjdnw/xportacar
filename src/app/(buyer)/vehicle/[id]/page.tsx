@@ -147,8 +147,10 @@ export default async function VehicleDetailPage({
   const v: VehicleWithMedia = normalizeVehicleRow(vehicle as unknown as Record<string, unknown>, { stripSeller: true });
   const paintThicknessUrl =
     v.vehicle_photos.find((p) => p.category === "paint_thickness")?.url ?? null;
+  // Seller documents never join the public gallery (staff see them on the
+  // admin page; RLS already hides them from everyone else).
   const galleryPhotos = v.vehicle_photos
-    .filter((p) => p.category !== "paint_thickness")
+    .filter((p) => p.category !== "paint_thickness" && p.category !== "documents")
     .sort((a, b) => a.sort_order - b.sort_order);
   // Lead the gallery with the front-right 3/4 exterior shot so the hero
   // matches the marketplace thumbnail framing; keep the rest in order.
