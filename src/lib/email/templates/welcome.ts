@@ -12,7 +12,7 @@ type Copy = {
   heading: (name: string) => string;
   headingNoName: string;
   bodyHtml: string;
-  ctaLabel: string;
+  ctaLabel?: string;
 };
 
 const COPY: Localized<Copy> = {
@@ -50,15 +50,45 @@ const COPY: Localized<Copy> = {
   },
 };
 
-export function welcomeEmail(args: { name: string; locale?: EmailLocale }): EmailContent {
-  const c = pickLocale(COPY, args.locale);
+// Inspectors sign up in the Inspector app; they confirm their address and
+// then work in that app — no marketplace or KYC talk, no web button.
+const INSPECTOR_COPY: Localized<Copy> = {
+  en: {
+    subject: "Welcome to the XportACar inspector team",
+    heading: (name) => `Welcome, ${name}`,
+    headingNoName: "Welcome to the XportACar inspector team",
+    bodyHtml: "Your inspector account has been created. Confirm your email address with the link we've just sent you, then sign in to the XportACar Inspector app to start submitting vehicle inspections.",
+  },
+  de: {
+    subject: "Willkommen im XportACar-Inspektorenteam",
+    heading: (name) => `Willkommen, ${name}`,
+    headingNoName: "Willkommen im XportACar-Inspektorenteam",
+    bodyHtml: "Ihr Inspektorkonto wurde erstellt. Bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen gerade gesendet haben, und melden Sie sich dann in der App XportACar Inspector an, um Fahrzeuginspektionen einzureichen.",
+  },
+  fr: {
+    subject: "Bienvenue dans l'équipe d'inspecteurs XportACar",
+    heading: (name) => `Bienvenue, ${name}`,
+    headingNoName: "Bienvenue dans l'équipe d'inspecteurs XportACar",
+    bodyHtml: "Votre compte inspecteur a été créé. Confirmez votre adresse e-mail grâce au lien que nous venons de vous envoyer, puis connectez-vous à l'application XportACar Inspector pour soumettre vos inspections de véhicules.",
+  },
+  ar: {
+    subject: "مرحبًا بك في فريق فاحصي XportACar",
+    heading: (name) => `مرحبًا، ${name}`,
+    headingNoName: "مرحبًا بك في فريق فاحصي XportACar",
+    bodyHtml: "تم إنشاء حساب الفاحص الخاص بك. أكّد بريدك الإلكتروني عبر الرابط الذي أرسلناه إليك للتو، ثم سجّل الدخول إلى تطبيق XportACar Inspector لبدء إرسال فحوصات المركبات.",
+  },
+};
+
+export function welcomeEmail(args: { name: string; locale?: EmailLocale; role?: "buyer" | "inspector" }): EmailContent {
+  const inspector = args.role === "inspector";
+  const c = pickLocale(inspector ? INSPECTOR_COPY : COPY, args.locale);
   const name = args.name?.trim();
   const dir = args.locale === "ar" ? "rtl" : "ltr";
   return buildEmail({
     subject: c.subject,
     heading: name ? c.heading(name) : c.headingNoName,
     bodyHtml: c.bodyHtml,
-    ctaUrl: `${SITE_URL}/marketplace`,
+    ctaUrl: inspector ? undefined : `${SITE_URL}/marketplace`,
     ctaLabel: c.ctaLabel,
     dir,
     locale: args.locale,

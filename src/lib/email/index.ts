@@ -54,8 +54,8 @@ export { auctionEndingSoonEmail } from "./templates/auctionEndingSoon";
 export { orderInvoiceEmail } from "./templates/orderInvoice";
 export { purchaseConfirmedEmail } from "./templates/purchaseConfirmed";
 
-export async function sendWelcomeEmail(args: { to: string; name: string; locale?: string }) {
-  await sendEmail(args.to, welcomeEmail({ name: args.name, locale: toEmailLocale(args.locale) }));
+export async function sendWelcomeEmail(args: { to: string; name: string; locale?: string; role?: "buyer" | "inspector" }) {
+  await sendEmail(args.to, welcomeEmail({ name: args.name, locale: toEmailLocale(args.locale), role: args.role }));
 }
 
 export async function sendOutbidEmail(args: {

@@ -1080,6 +1080,7 @@
     "companyRequired": "Company name is required for a business account.",
     "emailTaken": "An account with this email already exists. Sign in, or reset your password if you've forgotten it.",
     "createFailed": "Could not create the account. Please try again.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "standardsRequired": "Please confirm that you'll follow the XportACar inspection standards."
   }
 }

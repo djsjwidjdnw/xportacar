@@ -1080,6 +1080,7 @@
     "companyRequired": "Le nom de l'entreprise est obligatoire pour un compte professionnel.",
     "emailTaken": "Un compte existe déjà avec cet e-mail. Connectez-vous ou réinitialisez votre mot de passe.",
     "createFailed": "Impossible de créer le compte. Veuillez réessayer.",
-    "generic": "Une erreur est survenue. Veuillez réessayer."
+    "generic": "Une erreur est survenue. Veuillez réessayer.",
+    "standardsRequired": "Veuillez confirmer que vous respecterez les normes d'inspection XportACar."
   }
 }
