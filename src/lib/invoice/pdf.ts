@@ -10,6 +10,28 @@ import { buildInvoicePdfBytes, type InvoiceLineItem, type InvoicePdfData } from 
 // the letterhead fetch a host-less relative URL.
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://xportacar.com").replace(/\/+$/, "");
 
+// The columns renderInvoicePdf selects (numeric columns arrive as numbers or
+// numeric strings, so every amount goes through Number()).
+type Num = number | string | null;
+interface InvoicePdfRow {
+  id: string;
+  invoice_number: string | null;
+  amount_eur: Num; platform_fee_eur: Num; total_eur: Num;
+  status: string | null;
+  created_at: string | null;
+  payment_confirmed_at: string | null;
+  shipping_method: string | null;
+  shipping_eur: Num;
+  shipping_distance_km: number | null;
+  extras: unknown;
+  extras_eur: Num;
+  shipping_address: string | null;
+  shipping_line1: string | null; shipping_line2: string | null; shipping_city: string | null;
+  shipping_postal_code: string | null; shipping_country: string | null;
+  buyer: { full_name: string | null; company_name: string | null; country: string | null; email: string | null; phone: string | null; company_registration: string | null } | null;
+  vehicle: { year: number; make: string; model: string; trim: string | null; vin: string | null; exterior_color: string | null; mileage_km: number | null } | null;
+}
+
 function fmtDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -90,8 +112,7 @@ export async function renderInvoicePdf(
     console.warn(`[invoice pdf] invoice ${invoiceId} not readable (admin=${!!overrides.useAdminClient}, scoped=${!!overrides.client}): ${invErr?.message ?? "no row"}`);
     return null;
   }
-  // deno-lint-ignore no-explicit-any
-  const inv = invoice as any;
+  const inv = invoice as unknown as InvoicePdfRow;
 
   // ─── Pricing: exactly what the database stored ───
   // Until the buyer confirms the order there is no shipping method, so the

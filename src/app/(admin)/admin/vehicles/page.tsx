@@ -36,6 +36,8 @@ const STATUS_STYLE: Record<VehicleStatus, string> = {
 
 interface SearchParams { status?: VehicleStatus; show?: string }
 
+type AdminVehicleAuction = { id: string; status: string; current_bid_eur: number | null; end_time: string; bid_count: number; bidder_count: number | null };
+
 export default async function AdminVehiclesPage({
   searchParams,
 }: {
@@ -65,8 +67,7 @@ export default async function AdminVehiclesPage({
   const total = totalRaw ?? 0;
   const inspectors = (inspectorsRaw ?? []) as { id: string; full_name: string | null; email: string | null }[];
 
-  // deno-lint-ignore no-explicit-any
-  const list = (vehicles ?? []) as (Vehicle & { auctions: any[] })[];
+  const list = (vehicles ?? []) as unknown as (Vehicle & { auctions: AdminVehicleAuction[] | AdminVehicleAuction | null })[];
 
   const market = new Map<string, MarketCell>();
   if (list.length) {

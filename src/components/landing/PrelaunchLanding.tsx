@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ShieldCheck, BadgeEuro, Truck, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { useTranslations } from "@/i18n/provider";
@@ -96,6 +96,14 @@ function ValueProp({ icon, title, body }: { icon: React.ReactNode; title: string
   );
 }
 
+// Countdown clock as an external store: one tick a second, nothing on the server.
+const subscribeEverySecond = (onTick: () => void) => {
+  const id = window.setInterval(onTick, 1000);
+  return () => window.clearInterval(id);
+};
+const currentSecondMs = () => Math.floor(Date.now() / 1000) * 1000;
+const noTimeOnServer = () => null;
+
 function Countdown({
   target, label, units,
 }: {
@@ -103,13 +111,9 @@ function Countdown({
   label: string;
   units: { d: string; h: string; m: string; s: string };
 }) {
-  // null until mounted to avoid an SSR/client hydration mismatch on the numbers.
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+  // null on the server and during hydration (no SSR/client mismatch on the
+  // numbers), then the current second, re-read every second.
+  const now = useSyncExternalStore(subscribeEverySecond, currentSecondMs, noTimeOnServer);
 
   const targetMs = new Date(target).getTime();
   if (Number.isNaN(targetMs)) return null;

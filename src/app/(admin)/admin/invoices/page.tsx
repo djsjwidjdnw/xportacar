@@ -10,6 +10,13 @@ import { formatEur, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = { title: "Invoices · Admin" };
 
+type AdminInvoiceRow = {
+  id: string; invoice_number: string | null; amount_eur: number; platform_fee_eur: number | null; total_eur: number;
+  status: string; created_at: string; paid_at: string | null;
+  buyer: { id: string; full_name: string | null; company_name: string | null; country: string | null } | null;
+  vehicle: { id: string; year: number; make: string; model: string } | null;
+};
+
 export default async function AdminInvoicesPage() {
   const supabase = await createClient();
 
@@ -21,8 +28,7 @@ export default async function AdminInvoicesPage() {
       vehicle:vehicles!vehicle_id ( id, year, make, model )
     `)
     .order("created_at", { ascending: false });
-  // deno-lint-ignore no-explicit-any
-  const rows = (rowsRaw ?? []) as any[];
+  const rows = (rowsRaw ?? []) as unknown as AdminInvoiceRow[];
 
   const totalAmount = rows.reduce((s, r) => s + Number(r.total_eur ?? 0), 0);
   const paidCount   = rows.filter((r) => r.status === "paid").length;

@@ -30,6 +30,13 @@ const META: Record<ActivityKind, { icon: typeof Gavel; label: string; accent: st
   invoice:      { icon: FileText,   label: "Invoice",      accent: "text-success-700 bg-success-50" },
 };
 
+type VehicleRef = { id: string; make: string; model: string; year: number } | null;
+type BidFeedRow = { id: string; amount_eur: number; created_at: string; bidder: { full_name: string | null; company_name: string | null } | null; auction: { vehicle: VehicleRef } | null };
+type RegistrationRow = { id: string; full_name: string | null; company_name: string | null; country: string | null; role: string; created_at: string };
+type AuctionFeedRow = { id: string; status: string; starting_price_eur: number | null; created_at: string; vehicle: VehicleRef };
+type InspectionFeedRow = { id: string; make: string; model: string; year: number; status: string; inspection_date: string | null; created_at: string };
+type InvoiceFeedRow = { id: string; invoice_number: string | null; total_eur: number; status: string; created_at: string };
+
 export default async function AdminActivityPage() {
   const supabase = await createClient();
 
@@ -77,7 +84,7 @@ export default async function AdminActivityPage() {
 
   const items: ActivityItem[] = [];
 
-  for (const b of (bids ?? []) as any[]) {
+  for (const b of (bids ?? []) as unknown as BidFeedRow[]) {
     const v = b.auction?.vehicle;
     const who = b.bidder?.company_name ?? b.bidder?.full_name ?? "A buyer";
     items.push({
@@ -90,7 +97,7 @@ export default async function AdminActivityPage() {
       href: v?.id ? `/admin/vehicles/${v.id}` : undefined,
     });
   }
-  for (const p of (registrations ?? []) as any[]) {
+  for (const p of (registrations ?? []) as unknown as RegistrationRow[]) {
     items.push({
       id: `reg-${p.id}`,
       kind: "registration",
@@ -100,7 +107,7 @@ export default async function AdminActivityPage() {
       href: p.role === "inspector" ? "/admin/inspectors" : "/admin/users",
     });
   }
-  for (const a of (auctions ?? []) as any[]) {
+  for (const a of (auctions ?? []) as unknown as AuctionFeedRow[]) {
     const v = a.vehicle;
     items.push({
       id: `auc-${a.id}`,
@@ -112,7 +119,7 @@ export default async function AdminActivityPage() {
       href: v?.id ? `/admin/vehicles/${v.id}` : "/admin/auctions",
     });
   }
-  for (const v of (inspections ?? []) as any[]) {
+  for (const v of (inspections ?? []) as unknown as InspectionFeedRow[]) {
     items.push({
       id: `insp-${v.id}`,
       kind: "inspection",
@@ -122,7 +129,7 @@ export default async function AdminActivityPage() {
       href: `/admin/vehicles/${v.id}`,
     });
   }
-  for (const inv of (invoices ?? []) as any[]) {
+  for (const inv of (invoices ?? []) as unknown as InvoiceFeedRow[]) {
     items.push({
       id: `inv-${inv.id}`,
       kind: "invoice",

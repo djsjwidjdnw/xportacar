@@ -6,7 +6,7 @@
 // desktop both by the media query check and the `md:hidden` class.
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 
 import { useTranslations } from "@/i18n/provider";
@@ -18,25 +18,30 @@ const DISMISS_KEY = "xpc_app_banner_dismissed";
 // null below) so we never ship a "Download App" button to a dead link.
 const APP_DOWNLOAD_URL = process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL ?? "";
 
+// Phone and not dismissed before. Nothing to subscribe to: read once per render.
+const noSubscribe = () => () => {};
+function readEligible(): boolean {
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(DISMISS_KEY) === "1"; } catch { /* private mode */ }
+  const isMobile =
+    window.matchMedia("(max-width: 767px)").matches ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  return !dismissed && isMobile;
+}
+
 export function AppDownloadBanner() {
   const t = useTranslations("appBanner");
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    let dismissed = false;
-    try { dismissed = localStorage.getItem(DISMISS_KEY) === "1"; } catch { /* private mode */ }
-    const isMobile =
-      window.matchMedia("(max-width: 767px)").matches ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    if (!dismissed && isMobile) setShow(true);
-  }, []);
+  // Shown on phones until dismissed. Read from the browser after hydration
+  // (false on the server, so the markup matches).
+  const eligible = useSyncExternalStore(noSubscribe, readEligible, () => false);
+  const [dismissedNow, setDismissedNow] = useState(false);
+  const show = eligible && !dismissedNow;
 
   if (!show || !APP_DOWNLOAD_URL) return null;
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
-    setShow(false);
+    setDismissedNow(true);
   };
 
   return (

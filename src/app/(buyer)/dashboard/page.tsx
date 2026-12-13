@@ -22,6 +22,14 @@ export async function generateMetadata() {
   return { title: biddingEnabled ? t("myBids") : t("myPurchases") };
 }
 
+type DashVehicle = { id: string; year: number; make: string; model: string } | null;
+type MyBidRow = {
+  id: string; amount_eur: number; created_at: string;
+  auction: { id: string; current_bid_eur: number | null; end_time: string; status: "scheduled" | "active" | "ended" | "sold" | "cancelled"; winner_id: string | null; start_time?: string; vehicle: DashVehicle } | null;
+};
+type WonRow = { id: string; current_bid_eur: number | null; buy_now_price_eur: number | null; end_time: string; status: string; vehicle: DashVehicle };
+type DashInvoiceRow = { id: string; auction_id: string; invoice_number: string | null; total_eur: number; status: string; created_at: string; vehicle: DashVehicle };
+
 export default async function BuyerDashboardPage() {
   const supabase = await createClient();
   const [tn, td, troot, locale, { biddingEnabled }] = await Promise.all([
@@ -86,14 +94,14 @@ export default async function BuyerDashboardPage() {
 
   // Aggregate: active bids = distinct auctions where I've bid and the auction
   // is still genuinely live (end_time in the future, not just status='active').
-  // deno-lint-ignore no-explicit-any
-  const bidRows = (myBids ?? []) as any[];
+  const bidRows = (myBids ?? []) as unknown as MyBidRow[];
   const activeAuctionIds = new Set<string>();
   const endedToSettle = new Set<string>();
   for (const b of bidRows) {
     const ph = auctionPhase(b.auction);
+    if (!b.auction) continue;
     if (ph === "live") activeAuctionIds.add(b.auction.id);
-    else if (ph === "ended" && b.auction?.status === "active") endedToSettle.add(b.auction.id);
+    else if (ph === "ended" && b.auction.status === "active") endedToSettle.add(b.auction.id);
   }
   // Settle any of my auctions that have just expired so wins become durable
   // (winner_id + status) for next load — after the response, never blocking.
@@ -101,24 +109,23 @@ export default async function BuyerDashboardPage() {
     const ids = Array.from(endedToSettle);
     after(() => settleEndedAuctions(ids));
   }
-  // deno-lint-ignore no-explicit-any
-  const wonRows = (wonAuctions ?? []) as any[];
+  const wonRows = (wonAuctions ?? []) as unknown as WonRow[];
   const totalSpent = wonRows.reduce((sum, a) => sum + (a.current_bid_eur ?? a.buy_now_price_eur ?? 0), 0);
-  // deno-lint-ignore no-explicit-any
-  const invoiceRows = (invoices ?? []) as any[];
+  const invoiceRows = (invoices ?? []) as unknown as DashInvoiceRow[];
   const invoiceByAuction = new Map<string, { status: string; id: string }>(
-    invoiceRows.map((i) => [i.auction_id as string, { status: i.status as string, id: i.id as string }]),
+    invoiceRows.map((i) => [i.auction_id, { status: i.status, id: i.id }]),
   );
   const unread = (notifications ?? []).filter((n) => !n.read).length;
 
   // "Top bid per auction" — the highest bid the user currently has in each.
-  const topBidByAuction = new Map<string, { amount: number; createdAt: string; auction: typeof bidRows[number]["auction"] }>();
+  const topBidByAuction = new Map<string, { amount: number; createdAt: string; auction: NonNullable<MyBidRow["auction"]> }>();
   for (const b of bidRows) {
-    const aid = b.auction?.id;
-    if (!aid) continue;
+    const auction = b.auction;
+    if (!auction?.id) continue;
+    const aid = auction.id;
     const cur = topBidByAuction.get(aid);
     if (!cur || b.amount_eur > cur.amount) {
-      topBidByAuction.set(aid, { amount: b.amount_eur, createdAt: b.created_at, auction: b.auction });
+      topBidByAuction.set(aid, { amount: b.amount_eur, createdAt: b.created_at, auction });
     }
   }
   const myAuctions = Array.from(topBidByAuction.values());
@@ -323,8 +330,7 @@ export default async function BuyerDashboardPage() {
             <div className="border-t border-grey-100">
               <ul className="divide-y divide-grey-100">
                 {(savedSearches ?? []).map((s) => {
-                  // deno-lint-ignore no-explicit-any
-                  const r = s as any;
+                  const r = s as unknown as { id: string; name: string; filters: Record<string, unknown> | null };
                   const qs = new URLSearchParams(Object.entries(r.filters ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]));
                   return (
                     <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5">

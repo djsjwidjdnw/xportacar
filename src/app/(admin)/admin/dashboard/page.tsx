@@ -22,6 +22,12 @@ import type { Vehicle, VehicleStatus } from "@/types";
 
 export const metadata = { title: "Operations dashboard" };
 
+type RecentBidRow = {
+  id: string; amount_eur: number; created_at: string;
+  bidder: { full_name: string | null; company_name: string | null } | null;
+  auction: { id: string; vehicle: { id: string; make: string; model: string; year: number } | null } | null;
+};
+
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
   // eslint-disable-next-line react-hooks/purity -- server component: one timestamp per request
@@ -226,8 +232,7 @@ export default async function AdminDashboardPage() {
                   <TableRow><TableCell colSpan={4} className="px-5 py-10 text-center text-grey-500">No activity yet.</TableCell></TableRow>
                 )}
                 {(recentBids ?? []).map((row) => {
-                  // deno-lint-ignore no-explicit-any
-                  const r = row as any;
+                  const r = row as unknown as RecentBidRow;
                   const v = r.auction?.vehicle;
                   const bidderName = r.bidder?.company_name ?? r.bidder?.full_name ?? "Anonymous";
                   // Resolve the admin destination from the underlying vehicle —

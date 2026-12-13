@@ -4,7 +4,7 @@
 // the vehicle, lets the admin pick a duration + start time, then flips the
 // vehicle to in_auction so it goes live on the marketplace with a countdown.
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Gavel } from "lucide-react";
 
@@ -62,9 +62,8 @@ export function CreateAuctionButton({
     if (s <= 0) return "";
     return String(Math.round(r > 0 ? r * 1.22 : s * 1.5));
   }, [starting, reserve]);
-  useEffect(() => {
-    if (!buyNowTouched) setBuyNow(suggestedBuyNow);
-  }, [suggestedBuyNow, buyNowTouched]);
+  // Until the admin types a value, the field shows (and submits) the suggestion.
+  const buyNowValue = buyNowTouched ? buyNow : suggestedBuyNow;
   const [duration, setDuration] = useState("168");
   const [startMode, setStartMode] = useState<"now" | "schedule">("now");
   const [startAt, setStartAt]   = useState("");
@@ -75,7 +74,7 @@ export function CreateAuctionButton({
         vehicleId,
         startingPriceEur: Number(starting),
         reservePriceEur: reserve ? Number(reserve) : null,
-        buyNowPriceEur: buyNow ? Number(buyNow) : null,
+        buyNowPriceEur: buyNowValue ? Number(buyNowValue) : null,
         durationHours: Number(duration),
         startMode,
         startTimeISO: startMode === "schedule" && startAt ? new Date(startAt).toISOString() : null,
@@ -112,7 +111,7 @@ export function CreateAuctionButton({
             </Field>
           </div>
           <Field label="Buy now (€) — auto-filled, editable">
-            <Input value={buyNow} onChange={(e) => { setBuyNowTouched(true); setBuyNow(e.currentTarget.value.replace(/[^0-9]/g, "")); }} inputMode="numeric" placeholder="auto" />
+            <Input value={buyNowValue} onChange={(e) => { setBuyNowTouched(true); setBuyNow(e.currentTarget.value.replace(/[^0-9]/g, "")); }} inputMode="numeric" placeholder="auto" />
           </Field>
 
           <Field label="Duration">

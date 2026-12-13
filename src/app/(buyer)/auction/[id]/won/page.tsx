@@ -48,6 +48,12 @@ export async function generateMetadata() {
   return { title: t("metaTitle") };
 }
 
+type WonAuctionRow = {
+  id: string; status: "scheduled" | "active" | "ended" | "sold" | "cancelled"; winner_id: string | null;
+  start_time: string; end_time: string; current_bid_eur: number | null; buy_now_price_eur: number | null;
+  vehicle: { id: string; year: number; make: string; model: string; trim: string | null; vin: string; status: string; sold_at: string | null; location_city: string; location_country: string } | null;
+};
+
 export default async function AuctionWonPage({
   params,
 }: {
@@ -79,8 +85,7 @@ export default async function AuctionWonPage({
     throw new Error(`auction ${id}: ${error?.message}`);
   }
 
-  // deno-lint-ignore no-explicit-any
-  const a = auctionRow as any;
+  const a = auctionRow as unknown as WonAuctionRow;
   const v = a.vehicle;
   const phase = auctionPhase(a);
 

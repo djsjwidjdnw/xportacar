@@ -12,6 +12,12 @@ import { formatEur, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = { title: "Counter offers · Admin" };
 
+type CounterOfferRow = {
+  id: string; amount_eur: number; status: "pending" | "rejected" | "expired" | "accepted"; message: string | null; created_at: string; expires_at: string | null;
+  bidder: { id: string; full_name: string | null; company_name: string | null; country: string | null } | null;
+  auction: { id: string; current_bid_eur: number | null; end_time: string; vehicle: { id: string; year: number; make: string; model: string } | null } | null;
+};
+
 export default async function AdminCounterOffersPage() {
   const supabase = await createClient();
   const { biddingEnabled } = await getAppSettings();
@@ -28,8 +34,7 @@ export default async function AdminCounterOffersPage() {
     `)
     .order("created_at", { ascending: false });
 
-  // deno-lint-ignore no-explicit-any
-  const rows = (rowsRaw ?? []) as any[];
+  const rows = (rowsRaw ?? []) as unknown as CounterOfferRow[];
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-10 lg:py-10">

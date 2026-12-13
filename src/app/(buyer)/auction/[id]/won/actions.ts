@@ -94,8 +94,7 @@ export async function submitPaymentProofAction(
     .select("id, buyer_id, auction_id, invoice_number, total_eur, status, payment_verified_at")
     .eq("id", invoiceId)
     .single();
-  // deno-lint-ignore no-explicit-any
-  const inv = invoice as any;
+  const inv = invoice as unknown as { id: string; buyer_id: string; auction_id: string; invoice_number: string | null; total_eur: number; status: string; payment_verified_at: string | null } | null;
   if (!inv || inv.buyer_id !== user.id) return { ok: false, error: t("errNotFound") };
   // Proofs are evidence for an open invoice: once the admin has verified the
   // payment (or the invoice is closed) they must not be replaced. This action
@@ -136,8 +135,7 @@ export async function submitPaymentProofAction(
   // Notify all admins that proof was submitted (to verify receipt).
   const { data: profile } = await supabase
     .from("profiles").select("full_name, company_name, email").eq("id", user.id).single();
-  // deno-lint-ignore no-explicit-any
-  const p = profile as any;
+  const p = profile as { full_name: string | null; company_name: string | null; email: string | null } | null;
   const who = p?.company_name ?? p?.full_name ?? p?.email ?? "A buyer";
   const { data: admins } = await admin
     .from("profiles").select("id, email, language").in("role", ["admin", "superadmin"]);
@@ -207,8 +205,7 @@ export async function createCheckoutSessionAction(input: {
   const stripe = await getStripe();
   if (!stripe) return { ok: false, configured: false, error: "Payment processing coming soon." };
 
-  // deno-lint-ignore no-explicit-any
-  const v = (invoice as any).vehicle;
+  const v = (invoice as unknown as { vehicle: { year: number; make: string; model: string } | null }).vehicle;
   const productName = v ? `${v.year} ${v.make} ${v.model}` : "XportACar auction";
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 

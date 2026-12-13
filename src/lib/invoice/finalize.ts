@@ -68,8 +68,7 @@ export async function finalizeInvoiceAndEmail(
     )
     .eq("id", input.invoiceId)
     .maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const i = inv as any;
+  const i = inv as unknown as { id: string; invoice_number: string | null; vehicle: { year: number; make: string; model: string; trim: string | null } | null; buyer: { email: string | null; language: string | null } | null } | null;
   if (!i) return { ok: false, error: "Invoice not found." };
 
   // SECURITY: never send a euro amount. input.shippingEur / input.distanceKm /

@@ -74,7 +74,8 @@ export function AddressAutocomplete({
   const [loading, setLoading] = useState(false);
   const [noResults, setNoResults] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipNext = useRef(false);
+  // Bumped by every new lookup; a response that is no longer the latest is dropped.
+  const seq = useRef(0);
   // Search only once the buyer types in the street field — a restored (saved)
   // address must not fire a lookup and pop the suggestion list on page load.
   const typed = useRef(false);
@@ -90,35 +91,39 @@ export function AddressAutocomplete({
   }, []);
 
   // Debounced lookup off the street field (500ms → respects Nominatim 1 req/s).
-  // Requires a country first and filters the geocoder to THAT country.
-  useEffect(() => {
-    if (skipNext.current) { skipNext.current = false; return; }
-    if (!typed.current) return;
-    const q = value.line1.trim();
+  // Requires a country first and filters the geocoder to THAT country. Started
+  // by the street and country handlers (never on load, never after a pick).
+  const lookup = (line1: string, country: string) => {
     if (timer.current) clearTimeout(timer.current);
+    const mine = ++seq.current;
+    const q = line1.trim();
     setNoResults(false);
-    if (!value.country || q.length < 3) { setSuggestions([]); setOpen(false); setLoading(false); return; }
+    if (!country || q.length < 3) { setSuggestions([]); setOpen(false); setLoading(false); return; }
     setLoading(true);
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&country=${encodeURIComponent(value.country)}`);
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&country=${encodeURIComponent(country)}`);
         const data: { suggestions?: Suggestion[] } = await res.json();
+        if (mine !== seq.current) return;
         const list = data.suggestions ?? [];
         setSuggestions(list);
         setOpen(list.length > 0);
         setNoResults(list.length === 0);
       } catch {
+        if (mine !== seq.current) return;
         setSuggestions([]); setOpen(false); setNoResults(true);
       } finally {
-        setLoading(false);
+        if (mine === seq.current) setLoading(false);
       }
     }, 500);
-    return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [value.line1, value.country]);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   // Pick a suggestion → fill every field + store geocoded coordinates.
   const pick = (s: Suggestion) => {
-    skipNext.current = true; // don't re-query off the field we just filled
+    if (timer.current) clearTimeout(timer.current); // a pending lookup must not reopen the list
+    seq.current++;
+    setLoading(false);
     onChange({
       line1: s.line1 || value.line1,
       line2: s.line2 || value.line2,
@@ -146,7 +151,7 @@ export function AddressAutocomplete({
         <label className={labelCls}>{t("country")} *</label>
         <select
           value={value.country}
-          onChange={(e) => setField({ country: e.target.value })}
+          onChange={(e) => { setField({ country: e.target.value }); if (typed.current) lookup(value.line1, e.target.value); }}
           className={inputCls}
         >
           <option value="">{t("selectCountry")}</option>
@@ -162,7 +167,7 @@ export function AddressAutocomplete({
         <div className="relative">
           <input
             value={value.line1}
-            onChange={(e) => { typed.current = true; setField({ line1: e.target.value }); }}
+            onChange={(e) => { typed.current = true; setField({ line1: e.target.value }); lookup(e.target.value, value.country); }}
             onFocus={() => suggestions.length > 0 && setOpen(true)}
             disabled={!hasCountry}
             placeholder={hasCountry ? t("streetPlaceholder") : t("countryFirst")}

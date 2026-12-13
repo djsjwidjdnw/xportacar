@@ -11,6 +11,20 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatEur } from "@/lib/utils";
 import { verifyPaymentAction } from "./actions";
 
+type AdminInvoiceDetail = {
+  id: string; invoice_number: string | null; amount_eur: number; platform_fee_eur: number | null; total_eur: number;
+  status: string; created_at: string; paid_at: string | null;
+  payment_confirmed_at: string | null; payment_verified_at: string | null;
+  payment_proof_urls: { path?: string; url?: string; filename?: string; uploaded_at?: string }[] | null;
+  payment_proof_note: string | null;
+  shipping_method: string | null; shipping_eur: number | null; shipping_distance_km: number | null; shipping_address: string | null;
+  extras: { name: string; price_eur: number }[] | null; extras_eur: number | null;
+  shipping_line1: string | null; shipping_line2: string | null; shipping_city: string | null; shipping_postal_code: string | null; shipping_country: string | null;
+  buyer: { id: string; full_name: string | null; company_name: string | null; country: string | null; email: string | null; phone: string | null; company_registration: string | null } | null;
+  vehicle: { id: string; year: number; make: string; model: string; vin: string; exterior_color: string | null; mileage_km: number | null } | null;
+  auction: { id: string; end_time: string } | null;
+};
+
 export default async function AdminInvoiceDetailPage({
   params,
 }: {
@@ -34,8 +48,7 @@ export default async function AdminInvoiceDetailPage({
     .single();
 
   if (!invoice) notFound();
-  // deno-lint-ignore no-explicit-any
-  const inv = invoice as any;
+  const inv = invoice as unknown as AdminInvoiceDetail;
 
   // Payment proofs live in the PRIVATE "payment-proofs" bucket — generate a
   // 7-day signed URL per file. Only { path } entries become links: a { url }

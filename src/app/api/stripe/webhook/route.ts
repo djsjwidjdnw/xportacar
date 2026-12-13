@@ -13,8 +13,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.text();
-  // deno-lint-ignore no-explicit-any
-  let event: any;
+  let event: { type: string; data: { object: unknown } };
   try {
     event = stripe.webhooks.constructEvent(body, sig, secret);
   } catch (err) {

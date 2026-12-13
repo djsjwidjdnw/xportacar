@@ -104,12 +104,15 @@ export function BidPanel({
   const counterAmount = Number(counterAmountStr);
 
   // When a live bid raises the minimum, keep a *non-empty* input legal — but
-  // never clobber an empty field the user is mid-edit on.
-  useEffect(() => {
+  // never clobber an empty field the user is mid-edit on. (Adjusted during
+  // render when the props change — React's pattern for prop-derived state.)
+  const [seen, setSeen] = useState({ minNext, currentBid });
+  if (seen.minNext !== minNext || seen.currentBid !== currentBid) {
+    setSeen({ minNext, currentBid });
     setAmountStr((s) => (s !== "" && Number(s) < minNext ? String(minNext) : s));
     setProxyMaxStr((s) => (s !== "" && Number(s) < minNext + 1000 ? String(minNext + 5_000) : s));
     setCounterAmountStr((s) => (s !== "" && Number(s) < currentBid ? String(currentBid) : s));
-  }, [minNext, currentBid]);
+  }
 
   const isWinning = useMemo(
     () => currentUserId != null && bids[0]?.bidder_id === currentUserId,

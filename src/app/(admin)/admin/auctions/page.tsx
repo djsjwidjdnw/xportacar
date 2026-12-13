@@ -33,6 +33,14 @@ const STATUS_STYLE: Record<AuctionStatus, string> = {
 
 interface SearchParams { status?: string; show?: string }
 
+type AdminAuctionRow = {
+  id: string; status: string; start_time: string; end_time: string;
+  starting_price_eur: number; current_bid_eur: number | null; buy_now_price_eur: number | null; reserve_price_eur: number | null;
+  bid_count: number; bidder_count: number | null; winner_id: string | null;
+  vehicle: { id: string; year: number; make: string; model: string; vin: string; location_city: string | null } | null;
+  winner: { id: string; full_name: string | null; company_name: string | null; email: string | null } | null;
+};
+
 export default async function AdminAuctionsPage({
   searchParams,
 }: {
@@ -74,8 +82,7 @@ export default async function AdminAuctionsPage({
     supabase.from("auctions").select("id", { count: "exact", head: true }),
     ...STATUSES.map((s) => supabase.from("auctions").select("id", { count: "exact", head: true }).eq("status", s)),
   ]);
-  // deno-lint-ignore no-explicit-any
-  const rows = (rowsRaw ?? []) as any[];
+  const rows = (rowsRaw ?? []) as unknown as AdminAuctionRow[];
 
   const countByStatus: Record<string, number> = { all: allCount.count ?? 0 };
   STATUSES.forEach((s, i) => { countByStatus[s] = statusCounts[i].count ?? 0; });

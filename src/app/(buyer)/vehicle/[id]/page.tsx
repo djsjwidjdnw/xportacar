@@ -42,8 +42,7 @@ export async function generateMetadata(
     .eq("id", id)
     .single();
   if (!data) return { title: (await getTranslations("marketplace"))("listingUnavailable") };
-  // deno-lint-ignore no-explicit-any
-  const v = data as any;
+  const v = data as unknown as { year: number; make: string; model: string; trim: string | null; location_city: string | null; location_country: string | null; listed_price_eur: number | null; vehicle_photos: { url: string; sort_order: number }[] | null };
   const photo = (v.vehicle_photos ?? [])
     .slice()
     .sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order)[0];

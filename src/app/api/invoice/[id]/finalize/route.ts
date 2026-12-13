@@ -38,8 +38,7 @@ export async function POST(
     return Response.json({ ok: false, error: "not found" }, { status: 404 });
   }
 
-  // deno-lint-ignore no-explicit-any
-  const body = (await req.json().catch(() => ({}))) as any;
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const method = body.shippingMethod === "door_to_door" ? "door_to_door" : "standard";
   const extras = Array.isArray(body.extras)
     ? body.extras
@@ -50,17 +49,18 @@ export async function POST(
         }))
     : [];
   const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
+  const str = (v: unknown) => (v == null ? null : String(v));
 
   const res = await finalizeInvoiceAndEmail(db, {
     invoiceId: id,
     shippingMethod: method,
     shippingEur: Number(body.shippingEur) || 0,
     distanceKm: num(body.distanceKm),
-    shippingLine1: body.shippingLine1 ?? null,
-    shippingLine2: body.shippingLine2 ?? null,
-    shippingCity: body.shippingCity ?? null,
-    shippingPostalCode: body.shippingPostalCode ?? null,
-    shippingCountry: body.shippingCountry ?? null,
+    shippingLine1: str(body.shippingLine1),
+    shippingLine2: str(body.shippingLine2),
+    shippingCity: str(body.shippingCity),
+    shippingPostalCode: str(body.shippingPostalCode),
+    shippingCountry: str(body.shippingCountry),
     shippingLatitude: num(body.shippingLatitude),
     shippingLongitude: num(body.shippingLongitude),
     extras,
