@@ -76,7 +76,7 @@ export async function reviewBuyerKycAction(input: {
     type:    "status_update",
     title:   decision === "approved" ? "Account verified" : "Verification needs attention",
     body:    decision === "approved"
-      ? "Your trade account is verified — you can now bid and use Buy Now."
+      ? "Your account is verified — you can now buy vehicles on XportACar."
       : `Your verification was declined. Reason: ${reason}`,
   });
 
