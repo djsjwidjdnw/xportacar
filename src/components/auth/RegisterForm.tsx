@@ -24,6 +24,7 @@ const FILE_ACCEPT = "application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg";
 export function RegisterForm() {
   const t = useTranslations("auth");
   const tk = useTranslations("kyc");
+  const tErr = useTranslations("authErr");
   const router = useRouter();
 
   const [showPw, setShowPw] = useState(false);
@@ -64,11 +65,11 @@ export function RegisterForm() {
       res = await signUpAction(undefined, signupFd);
     } catch {
       setPhase("idle");
-      return setError("Something went wrong. Please try again.");
+      return setError(tErr("generic"));
     }
     if (!res.ok) {
       setPhase("idle");
-      return setError(res.error ?? "Could not create your account.");
+      return setError(res.error ?? tErr("createFailed"));
     }
 
     // Upload documents (session-free via the one-time token).

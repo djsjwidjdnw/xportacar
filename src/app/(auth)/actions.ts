@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { registerBuyer } from "@/lib/auth/registerBuyer";
-import { resolveLocale } from "@/i18n/server";
+import { authErrorMessage, registerBuyer } from "@/lib/auth/registerBuyer";
+import { getTranslations, resolveLocale } from "@/i18n/server";
 import { resolveListingNext, sanitizeNext } from "@/lib/listing-redirect";
 
 export type AuthFormState = {
@@ -23,14 +23,15 @@ export async function signInAction(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const requestedNext = sanitizeNext(formData.get("next"));
+  const t = await getTranslations();
 
   if (!email || !password) {
-    return { ok: false, error: "Please enter your email and password." };
+    return { ok: false, error: t("authErr.enterEmailPassword") };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: authErrorMessage(t, error) };
 
   // Account separation: inspectors have a dedicated Inspector app and must not
   // sign into the buyer web. Admins / superadmins may use either surface.
@@ -43,11 +44,7 @@ export async function signInAction(
       .single();
     if ((profile as { role?: string } | null)?.role === "inspector") {
       await supabase.auth.signOut();
-      return {
-        ok: false,
-        error:
-          "This is an inspector account. Please use the XportACar Inspector app to sign in.",
-      };
+      return { ok: false, error: t("authErr.inspectorAccount") };
     }
   }
 
