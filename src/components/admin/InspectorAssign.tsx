@@ -65,7 +65,7 @@ export function InspectorAssign({
 
   return (
     <div className="flex flex-col gap-1">
-      <Select value={value} onValueChange={onPick} disabled={pending}>
+      <Select value={value} items={[{ value: UNASSIGNED, label: "— Unassigned" }, ...inspectors.map((i) => ({ value: i.id, label: i.full_name ?? i.email ?? "Inspector" }))]} onValueChange={onPick} disabled={pending}>
         <SelectTrigger className={compact ? "h-7 text-xs" : "h-9 w-full"}>
           <SelectValue placeholder="Assign inspector" />
         </SelectTrigger>

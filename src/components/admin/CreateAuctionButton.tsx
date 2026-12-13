@@ -115,7 +115,7 @@ export function CreateAuctionButton({
           </Field>
 
           <Field label="Duration">
-            <Select value={duration} onValueChange={(v) => setDuration(v ?? "168")}>
+            <Select value={duration} items={DURATIONS} onValueChange={(v) => setDuration(v ?? "168")}>
               <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {DURATIONS.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
@@ -124,7 +124,7 @@ export function CreateAuctionButton({
           </Field>
 
           <Field label="Start">
-            <Select value={startMode} onValueChange={(v) => setStartMode((v as "now" | "schedule") ?? "now")}>
+            <Select value={startMode} items={[{ value: "now", label: "Start now" }, { value: "schedule", label: "Schedule for later" }]} onValueChange={(v) => setStartMode((v as "now" | "schedule") ?? "now")}>
               <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="now">Start now</SelectItem>

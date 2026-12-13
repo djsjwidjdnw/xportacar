@@ -133,7 +133,7 @@ export function NewInspectionButton({
                   No un-inspected vehicles. Switch to “New vehicle” to add one.
                 </p>
               ) : (
-                <Select value={vehicleId} onValueChange={(v) => setVehicleId((v as string | null) ?? null)} disabled={pending}>
+                <Select value={vehicleId} items={availableVehicles.map((v) => ({ value: v.id, label: `${v.year} ${v.make} ${v.model} · ${v.vin}` }))} onValueChange={(v) => setVehicleId((v as string | null) ?? null)} disabled={pending}>
                   <SelectTrigger className="h-9 w-full">
                     <SelectValue placeholder="Select a vehicle" />
                   </SelectTrigger>
@@ -171,7 +171,7 @@ export function NewInspectionButton({
                 No inspectors yet. Create an inspector account in Users first.
               </p>
             ) : (
-              <Select value={inspectorId} onValueChange={(v) => setInspectorId((v as string | null) ?? null)} disabled={pending}>
+              <Select value={inspectorId} items={inspectors.map((i) => ({ value: i.id, label: `${i.full_name ?? "—"}${i.email ? ` · ${i.email}` : ""}` }))} onValueChange={(v) => setInspectorId((v as string | null) ?? null)} disabled={pending}>
                 <SelectTrigger className="h-9 w-full">
                   <SelectValue placeholder="Select an inspector" />
                 </SelectTrigger>

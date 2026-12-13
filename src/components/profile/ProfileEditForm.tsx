@@ -90,6 +90,7 @@ function LanguageSelect({ defaultValue }: { defaultValue: Locale }) {
   return (
     <Select
       defaultValue={defaultValue}
+      items={SUPPORTED_LOCALES.map((l) => ({ value: l, label: `${LOCALE_NAMES[l].flag} ${LOCALE_NAMES[l].name}` }))}
       onValueChange={(v) => {
         const input = document.getElementById("lang-hidden") as HTMLInputElement | null;
         if (input) input.value = v as string;

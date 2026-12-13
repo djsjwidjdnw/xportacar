@@ -103,7 +103,7 @@ export function AddVehicleButton({ inspectors = [] }: { inspectors?: Inspector[]
               ) : (
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-grey-700">Inspector</span>
-                  <Select value={inspectorId} onValueChange={(v) => setInspectorId((v as string | null) ?? null)} disabled={pending}>
+                  <Select value={inspectorId} items={inspectors.map((i) => ({ value: i.id, label: `${i.full_name ?? "—"}${i.email ? ` · ${i.email}` : ""}` }))} onValueChange={(v) => setInspectorId((v as string | null) ?? null)} disabled={pending}>
                     <SelectTrigger className="h-9 w-full">
                       <SelectValue placeholder="Select an inspector" />
                     </SelectTrigger>

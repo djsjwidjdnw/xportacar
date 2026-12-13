@@ -24,6 +24,9 @@ import { toast } from "@/components/ui/toast";
 import { updateVehicleAction, type VehicleEdit } from "@/app/(admin)/admin/actions";
 import type { VehicleStatus } from "@/types";
 
+// "pending_review" -> "Pending review" (shown in the trigger and the list).
+const optionLabel = (x: string) => (x.charAt(0).toUpperCase() + x.slice(1)).replace(/_/g, " ");
+
 const STATUSES: VehicleStatus[] = [
   "draft", "inspection_scheduled", "inspected", "pending_review", "changes_requested",
   "listed", "in_auction", "sold", "payment_pending", "paid", "collected", "shipped", "delivered",
@@ -131,13 +134,13 @@ export function EditVehicleDialog({
             <Field label="Mileage (km)"><Input value={f.mileage_km} inputMode="numeric" onChange={(e) => set("mileage_km", e.currentTarget.value.replace(/[^0-9]/g, ""))} /></Field>
             <Field label="Market spec"><Input value={f.market_spec} onChange={(e) => set("market_spec", e.currentTarget.value)} placeholder="GCC Specs" /></Field>
             <Field label="Fuel">
-              <Select value={f.fuel_type} onValueChange={(v) => set("fuel_type", v ?? "petrol")}>
+              <Select value={f.fuel_type} items={FUELS.map((x) => ({ value: x, label: optionLabel(x) }))} onValueChange={(v) => set("fuel_type", v ?? "petrol")}>
                 <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>{FUELS.map((x) => <SelectItem key={x} value={x} className="capitalize">{x}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
             <Field label="Transmission">
-              <Select value={f.transmission} onValueChange={(v) => set("transmission", v ?? "automatic")}>
+              <Select value={f.transmission} items={TRANSMISSIONS.map((x) => ({ value: x, label: optionLabel(x) }))} onValueChange={(v) => set("transmission", v ?? "automatic")}>
                 <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>{TRANSMISSIONS.map((x) => <SelectItem key={x} value={x} className="capitalize">{x}</SelectItem>)}</SelectContent>
               </Select>
@@ -159,9 +162,9 @@ export function EditVehicleDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Status">
-              <Select value={f.status} onValueChange={(v) => set("status", (v ?? f.status) as VehicleStatus)}>
+              <Select value={f.status} items={STATUSES.map((x) => ({ value: x, label: optionLabel(x) }))} onValueChange={(v) => set("status", (v ?? f.status) as VehicleStatus)}>
                 <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{STATUSES.map((x) => <SelectItem key={x} value={x}>{x.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
+                <SelectContent>{STATUSES.map((x) => <SelectItem key={x} value={x}>{optionLabel(x)}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
             {auction && (

@@ -51,7 +51,7 @@ export function InspectorAssignSelect({
   };
 
   return (
-    <Select value={value} onValueChange={onChange} disabled={isPending}>
+    <Select value={value} items={[{ value: UNASSIGNED, label: "— Unassigned" }, ...inspectors.map((i) => ({ value: i.id, label: i.full_name ?? i.email ?? "Inspector" }))]} onValueChange={onChange} disabled={isPending}>
       <SelectTrigger className={compact ? "h-7 text-xs" : "h-9 w-full"}>
         <SelectValue placeholder="Assign inspector" />
       </SelectTrigger>

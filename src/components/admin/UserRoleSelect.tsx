@@ -45,7 +45,7 @@ export function UserRoleSelect({
   };
 
   return (
-    <Select value={role} onValueChange={(v) => onChange(v as Role)} disabled={isPending}>
+    <Select value={role} items={ROLES} onValueChange={(v) => onChange(v as Role)} disabled={isPending}>
       <SelectTrigger className="h-8 w-32 text-xs">
         <SelectValue />
       </SelectTrigger>

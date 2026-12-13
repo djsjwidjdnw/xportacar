@@ -38,6 +38,7 @@ export function MarketplaceFilters({ makes }: { makes?: string[] }) {
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const t = useTranslations();
+  const sortItems = SORT_OPTIONS.map((s) => ({ value: s.value, label: t(s.labelKey) }));
   const locale = useLocale();
   const eur = (n: number) =>
     new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
@@ -141,7 +142,7 @@ export function MarketplaceFilters({ makes }: { makes?: string[] }) {
             <div className="space-y-3 px-4 pb-6">
               <div>
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-grey-500">{t("marketplace.sortBy")}</p>
-                <Select value={get("sort", "ending_soon")} onValueChange={(v) => update("sort", v as string)}>
+                <Select value={get("sort", "ending_soon")} items={sortItems} onValueChange={(v) => update("sort", v as string)}>
                   <SelectTrigger size="default" className="h-11 w-full">
                     <SlidersHorizontal className="size-4 text-grey-500" />
                     <SelectValue />
@@ -183,7 +184,7 @@ export function MarketplaceFilters({ makes }: { makes?: string[] }) {
         </Sheet>
 
         {/* Sort dropdown — desktop only (mobile users get it in the sheet) */}
-        <Select value={get("sort", "ending_soon")} onValueChange={(v) => update("sort", v as string)}>
+        <Select value={get("sort", "ending_soon")} items={sortItems} onValueChange={(v) => update("sort", v as string)}>
           <SelectTrigger size="default" className="hidden h-11 w-56 md:flex">
             <SlidersHorizontal className="size-4 text-grey-500" />
             <SelectValue />
