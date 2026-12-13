@@ -68,17 +68,10 @@ export async function setVehicleStatusAction(
 ): Promise<AdminResult> {
   if (!ALLOWED.includes(status)) return { ok: false, error: "Invalid status." };
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in." };
-
-  // RLS: only staff can update vehicles, so a non-admin call will get an
-  // empty-result error.  Confirm role here so we can return a clean message.
-  const { data: profile } = await supabase
-    .from("profiles").select("role").eq("id", user.id).single();
-  if (!profile || !["admin", "superadmin", "inspector"].includes(profile.role)) {
-    return { ok: false, error: "Staff only." };
-  }
+  // Admin panel only. Inspectors change status from the Inspector app, and
+  // RLS (migration 035) limits them to their own cars before listing.
+  const { supabase, error: authErr } = await requireAdmin();
+  if (authErr) return { ok: false, error: authErr };
 
   const { error } = await supabase
     .from("vehicles")
