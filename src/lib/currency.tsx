@@ -9,11 +9,15 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 export type Currency = "EUR" | "USD" | "AED" | "GBP";
 export const CURRENCIES: Currency[] = ["EUR", "USD", "AED", "GBP"];
 
-// Reference rates relative to 1 EUR.
+// Reference rates relative to 1 EUR. AED is the platform's fixed rate (1 EUR =
+// 3.92 AED): the vehicles trigger sync_vehicle_eur_from_aed() turns the seller's
+// AED price into the EUR listing price with it, and the inspector app uses it
+// too, so an AED 200,000 car shows as AED 200,000 again (3.97 showed 202,551).
+// Keep all three in step. USD/GBP are display approximations.
 const RATE_FROM_EUR: Record<Currency, number> = {
   EUR: 1,
   USD: 1.08,
-  AED: 3.97,
+  AED: 3.92,
   GBP: 0.86,
 };
 
