@@ -38,6 +38,7 @@ export default async function AdminDashboardPage() {
     { data: inspectorRows },
     { data: completedAuctions },
     { data: invoices },
+    { count: newBuyers30 },
   ] = await Promise.all([
     // Bounded to the most recently-updated 500 — the Kanban pipeline + status
     // chart operate on this window, never the whole (100k+) vehicles table.
@@ -67,16 +68,16 @@ export default async function AdminDashboardPage() {
     // Last ~6 months of invoices only — bounds the revenue-chart input.
     supabase
       .from("invoices")
-      .select("total_eur, status, created_at")
+      .select("amount_eur, platform_fee_eur, status, created_at")
       .gte("created_at", new Date(nowMs - 183 * 86400_000).toISOString())
       .limit(5000),
+    // Real 30-day change for the buyers card (new buyer accounts).
+    supabase.from("profiles").select("id", { count: "exact", head: true })
+      .eq("role", "buyer").gte("created_at", new Date(nowMs - 30 * 86400_000).toISOString()),
   ]);
 
   const vList = (vehicles ?? []) as Vehicle[];
   const activeVehicles  = activeVehicleCount ?? 0;
-  const monthlyRevenue  = vList
-    .filter((v) => ["sold", "paid", "shipped", "delivered"].includes(v.status))
-    .reduce((sum, v) => sum + (v.listed_price_eur ?? 0), 0);
 
   const grouped: Record<"scheduled" | "inspected" | "in_auction" | "sold", Vehicle[]> = {
     scheduled:  vList.filter((v) => v.status === "inspection_scheduled" || v.status === "draft"),
@@ -109,21 +110,28 @@ export default async function AdminDashboardPage() {
     return keys.map((week) => ({ week, count: buckets.get(week) ?? 0 }));
   })();
 
-  // Revenue by month, last 6 months (from invoices if present, else from sold vehicles).
+  // Revenue by month, last 6 months: vehicle price + platform fee of every
+  // invoice that isn't cancelled (shipping and TÜV are passed through, so
+  // they're not counted — as the chart's subtitle says). Months are stepped
+  // from the 1st, so the 29th–31st can't skip or repeat a month.
   const revenueByMonth = (() => {
     const out: { month: string; revenue: number }[] = [];
+    const rows = (invoices ?? []) as { amount_eur: number; platform_fee_eur: number; status: string; created_at: string }[];
     for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const label    = d.toLocaleDateString("en-GB", { month: "short" });
-      const revenue  = ((invoices ?? []) as { total_eur: number; created_at: string }[])
-        .filter((inv) => inv.created_at.startsWith(monthKey))
-        .reduce((s, inv) => s + Number(inv.total_eur), 0);
+      const d = new Date(nowMs);
+      d.setUTCDate(1);
+      d.setUTCMonth(d.getUTCMonth() - i);
+      const monthKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const label    = d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+      const revenue  = rows
+        .filter((inv) => inv.status !== "cancelled" && inv.created_at.startsWith(monthKey))
+        .reduce((s, inv) => s + Number(inv.amount_eur || 0) + Number(inv.platform_fee_eur || 0), 0);
       out.push({ month: label, revenue });
     }
     return out;
   })();
+  // "Monthly revenue" card = this calendar month of the same series.
+  const monthlyRevenue = revenueByMonth[revenueByMonth.length - 1]?.revenue ?? 0;
 
   const vehiclesByStatus = (() => {
     const counts = new Map<string, number>();
@@ -156,10 +164,10 @@ export default async function AdminDashboardPage() {
 
       {/* Stat cards — consistent shadow + spacing */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t("statActiveVehicles")}   value={String(activeVehicles)}    iconName="car"        delta={{ value: "+12%", positive: true }} accent="brand" />
-        <StatCard label={t(biddingEnabled ? "statLiveAuctions" : "statLiveListings")}     value={String(liveAuctions ?? 0)} iconName="gavel"      delta={{ value: "+3",   positive: true }} accent="warning" />
-        <StatCard label={t("statMonthlyRevenue")}   value={formatEur(monthlyRevenue)} iconName="badge-euro" delta={{ value: "+8%",  positive: true }} accent="success" />
-        <StatCard label={t("statRegisteredBuyers")} value={String(buyers ?? 0)}       iconName="users"      delta={{ value: "+24",  positive: true }} accent="brand" />
+        <StatCard label={t("statActiveVehicles")}   value={String(activeVehicles)}    iconName="car"        accent="brand" />
+        <StatCard label={t(biddingEnabled ? "statLiveAuctions" : "statLiveListings")}     value={String(liveAuctions ?? 0)} iconName="gavel"      accent="warning" />
+        <StatCard label={t("statMonthlyRevenue")}   value={formatEur(monthlyRevenue)} iconName="badge-euro" accent="success" />
+        <StatCard label={t("statRegisteredBuyers")} value={String(buyers ?? 0)}       iconName="users"      delta={{ value: `+${newBuyers30 ?? 0}`, positive: true }} accent="brand" />
       </section>
 
       {/* Quick actions */}
