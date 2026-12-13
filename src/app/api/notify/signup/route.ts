@@ -1,9 +1,13 @@
-// POST /api/notify/signup — called by the mobile apps right after a successful
-// signup (they don't hit a Next server action). Sends the welcome email to the
-// new user (in their language), and for inspector signups also alerts all
-// admins with the application details. Authenticated by the caller's Supabase
-// JWT (Authorization: Bearer <access_token>). Best-effort: email failures never
-// fail the request.
+// POST /api/notify/signup — legacy hook, kept for installed Inspector app builds
+// that call it right after signup when signUp returned a session (only when
+// e-mail confirmation is off). New registrations send these e-mails from the
+// server routes (/api/auth/register, /api/auth/register-inspector).
+//
+// Sends the welcome e-mail (role-appropriate, in the user's language) and, for
+// an inspector, alerts the admins — ONCE per account and only within a day of
+// signup, recorded in automated_email_log (kind 'welcome'). Without that, any
+// signed-in user could re-trigger it at will, and an inspector account could
+// flood every admin inbox. Authenticated by the caller's Supabase JWT.
 
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,57 +15,56 @@ import { sendWelcomeEmail, sendNewInspectorApplicationEmail } from "@/lib/email"
 
 export const runtime = "nodejs";
 
-export async function POST(req: Request) {
-  // Temporary observability (visible in Vercel logs) to verify the welcome-email
-  // path end-to-end. Safe to remove once confirmed working.
-  console.log("[notify/signup] called");
+const WINDOW_MS = 24 * 60 * 60 * 1000;
 
+export async function POST(req: Request) {
   const authHeader = req.headers.get("authorization") ?? "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  if (!token) {
-    console.warn("[notify/signup] no bearer token");
-    return NextResponse.json({ ok: false, error: "Not signed in" }, { status: 401 });
-  }
+  if (!token) return NextResponse.json({ ok: false, error: "Not signed in" }, { status: 401 });
 
   let admin;
   try {
     admin = createAdminClient();
   } catch {
-    // Admin client not configured (no service-role key) — nothing to do.
-    console.warn("[notify/signup] admin client unavailable (SUPABASE_SERVICE_ROLE_KEY?)");
     return NextResponse.json({ ok: true, skipped: "no-admin-client" });
   }
 
-  // Validate the JWT and resolve the user.
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
   const user = userData?.user;
-  if (userErr || !user) {
-    console.warn("[notify/signup] invalid session:", userErr?.message ?? "no user");
-    return NextResponse.json({ ok: false, error: "Invalid session" }, { status: 401 });
-  }
+  if (userErr || !user) return NextResponse.json({ ok: false, error: "Invalid session" }, { status: 401 });
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("email, full_name, role, language")
+    .select("email, full_name, role, language, created_at")
     .eq("id", user.id)
     .single();
-  const p = profile as { email?: string | null; full_name?: string | null; role?: string | null; language?: string | null } | null;
+  const p = profile as {
+    email?: string | null; full_name?: string | null; role?: string | null;
+    language?: string | null; created_at?: string | null;
+  } | null;
+  if (!p) return NextResponse.json({ ok: true, skipped: "no-profile" });
 
-  const to = p?.email ?? user.email ?? "";
-  const name = p?.full_name ?? "";
-  const locale = p?.language ?? undefined;
-  console.log(`[notify/signup] user=${user.id} to=${to || "(none)"} role=${p?.role ?? "?"} locale=${locale ?? "en"}`);
-
-  // 1) Welcome email to the new user.
-  if (to) {
-    await sendWelcomeEmail({ to, name, locale });
-    console.log(`[notify/signup] welcome email dispatched to ${to}`);
-  } else {
-    console.warn("[notify/signup] no recipient email resolved — welcome skipped");
+  const created = Date.parse(p.created_at ?? "");
+  if (!Number.isFinite(created) || Date.now() - created > WINDOW_MS) {
+    return NextResponse.json({ ok: true, skipped: "not-new" });
   }
+  const { count } = await admin
+    .from("automated_email_log")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("kind", "welcome");
+  if ((count ?? 0) > 0) return NextResponse.json({ ok: true, skipped: "already-sent" });
+  // Record first, so concurrent or repeated calls stop here.
+  await admin.from("automated_email_log").insert({ user_id: user.id, kind: "welcome" });
 
-  // 2) Inspector signup → alert every admin with the application details.
-  if (p?.role === "inspector") {
+  const to = p.email ?? user.email ?? "";
+  const name = p.full_name ?? "";
+  const locale = p.language ?? undefined;
+  const isInspector = p.role === "inspector";
+
+  if (to) await sendWelcomeEmail({ to, name, locale, role: isInspector ? "inspector" : "buyer" });
+
+  if (isInspector) {
     const { data: appRow } = await admin
       .from("inspector_applications")
       .select("full_name, email, country, city, experience")
