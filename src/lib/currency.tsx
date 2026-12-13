@@ -6,6 +6,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
+import { useLocale } from "@/i18n/provider";
+
 export type Currency = "EUR" | "USD" | "AED" | "GBP";
 export const CURRENCIES: Currency[] = ["EUR", "USD", "AED", "GBP"];
 
@@ -30,9 +32,11 @@ interface CurrencyValue {
 
 const CurrencyContext = createContext<CurrencyValue | null>(null);
 
-function formatAmount(amount: number, currency: Currency): string {
+// Grouping and symbol position follow the UI language: en "€85,000",
+// de "85.000 €", fr "85 000 €", ar "85,000 €" (Latin digits).
+function formatAmount(amount: number, currency: Currency, locale = "en-GB"): string {
   try {
-    return new Intl.NumberFormat("en-GB", {
+    return new Intl.NumberFormat(locale === "en" ? "en-GB" : locale, {
       style: "currency",
       currency,
       maximumFractionDigits: 0,
@@ -43,6 +47,7 @@ function formatAmount(amount: number, currency: Currency): string {
 }
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
+  const locale = useLocale();
   const [currency, setCurrency] = useState<Currency>("EUR");
 
   const convert = useCallback(
@@ -52,9 +57,9 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const format = useCallback(
     (amt: number | null | undefined) => {
       if (amt == null) return "—";
-      return formatAmount(amt * RATE_FROM_EUR[currency], currency);
+      return formatAmount(amt * RATE_FROM_EUR[currency], currency, locale);
     },
-    [currency],
+    [currency, locale],
   );
 
   const value = useMemo<CurrencyValue>(() => ({

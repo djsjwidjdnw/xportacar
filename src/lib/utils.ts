@@ -26,6 +26,12 @@ export function formatKm(value: number | null | undefined, locale = "en-GB"): st
   return `${formatNumber(value, locale)} km`;
 }
 
+/** BCP-47 tag for number/date formatting per UI language (Arabic keeps Latin digits). */
+export const INTL_LOCALES: Record<string, string> = { en: "en-GB", de: "de-DE", fr: "fr-FR", ar: "ar-AE" };
+export function intlLocale(locale: string | null | undefined): string {
+  return INTL_LOCALES[locale ?? ""] ?? "en-GB";
+}
+
 /** Country name for an ISO 3166-1 alpha-2 code in the UI language ("DE" → "Deutschland"). */
 export function regionName(code: string | null | undefined, locale: string): string {
   const c = (code ?? "").trim().toUpperCase();

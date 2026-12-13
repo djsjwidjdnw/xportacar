@@ -10,7 +10,7 @@
 
 import { Check, CircleDot, Package, Ship, Truck, Trophy } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn, intlLocale } from "@/lib/utils";
 
 // The four lifecycle statuses this timeline visualises, in order.
 export const TIMELINE_STEPS = ["sold", "picked_up", "in_transit", "delivered"] as const;
@@ -29,10 +29,10 @@ const STEP_ICON: Record<TimelineStatus, typeof Trophy> = {
   delivered: Truck,
 };
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(intlLocale(locale), { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function StatusTimeline({
@@ -41,6 +41,7 @@ export function StatusTimeline({
   currentStatus,
   soldAtIso,
   events,
+  locale = "en",
 }: {
   // "Order status"
   title: string;
@@ -52,6 +53,8 @@ export function StatusTimeline({
   soldAtIso: string | null;
   // vehicle_status_events rows for this vehicle.
   events: StatusEvent[];
+  // UI language, for the step dates.
+  locale?: string;
 }) {
   // Index the most recent event per status so we can show its date + note.
   const eventByStatus = new Map<string, StatusEvent>();
@@ -132,7 +135,7 @@ export function StatusTimeline({
                 </p>
                 {dateIso && (
                   <p className="mt-0.5 text-xs font-medium text-grey-500">
-                    {formatDate(dateIso)}
+                    {formatDate(dateIso, locale)}
                   </p>
                 )}
                 {event?.note && (

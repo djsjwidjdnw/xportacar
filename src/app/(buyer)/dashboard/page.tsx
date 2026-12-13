@@ -139,13 +139,13 @@ export default async function BuyerDashboardPage() {
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label={td("statActiveBids")} value={String(activeAuctionIds.size)} iconName="gavel" accent="brand" />
             <StatCard label={td("statWonAuctions")} value={String(wonRows.length)} iconName="badge-euro" accent="success" />
-            <StatCard label={td("statSpent")} value={formatEur(totalSpent)} iconName="badge-euro" accent="success" />
+            <StatCard label={td("statSpent")} value={formatEur(totalSpent, intl)} iconName="badge-euro" accent="success" />
             <StatCard label={td("statUnread")} value={String(unread)} iconName="users" accent="warning" />
           </section>
         ) : (
           <section className="grid gap-4 sm:grid-cols-3">
             <StatCard label={td("statPurchases")} value={String(wonRows.length)} iconName="car" accent="brand" />
-            <StatCard label={td("statSpent")} value={formatEur(totalSpent)} iconName="badge-euro" accent="success" />
+            <StatCard label={td("statSpent")} value={formatEur(totalSpent, intl)} iconName="badge-euro" accent="success" />
             <StatCard label={td("statUnread")} value={String(unread)} iconName="users" accent="warning" />
           </section>
         )}
@@ -189,8 +189,8 @@ export default async function BuyerDashboardPage() {
                             </Link>
                           ) : "—"}
                         </TableCell>
-                        <TableCell className="tabular-nums">{formatEur(row.amount)}</TableCell>
-                        <TableCell className="tabular-nums text-grey-700">{formatEur(row.auction?.current_bid_eur ?? 0)}</TableCell>
+                        <TableCell className="tabular-nums">{formatEur(row.amount, intl)}</TableCell>
+                        <TableCell className="tabular-nums text-grey-700">{formatEur(row.auction?.current_bid_eur ?? 0, intl)}</TableCell>
                         <TableCell>
                           {won ? (
                             <Badge className="bg-success-50 text-success-700 ring-1 ring-success-100">
@@ -251,7 +251,7 @@ export default async function BuyerDashboardPage() {
                           </Link>
                           <span className="ml-2 text-xs font-medium text-brand-700">{td("viewOrder")} →</span>
                         </TableCell>
-                        <TableCell className="tabular-nums">{formatEur(a.current_bid_eur ?? a.buy_now_price_eur ?? 0)}</TableCell>
+                        <TableCell className="tabular-nums">{formatEur(a.current_bid_eur ?? a.buy_now_price_eur ?? 0, intl)}</TableCell>
                         <TableCell>
                           {inv?.status === "paid" ? (
                             <Badge className="bg-success-50 text-success-700 ring-1 ring-success-100">{td("statusPaid")}</Badge>
@@ -292,7 +292,7 @@ export default async function BuyerDashboardPage() {
                       <p className="text-[11px] text-grey-500 font-mono">{r.invoice_number ?? r.id.slice(0, 8)}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums text-grey-900">{formatEur(r.total_eur)}</span>
+                      <span className="font-semibold tabular-nums text-grey-900">{formatEur(r.total_eur, intl)}</span>
                       {/* Buyer-readable inline PDF (the admin invoice page redirects buyers). */}
                       <a
                         href={`/api/invoice/${r.id}/pdf`}

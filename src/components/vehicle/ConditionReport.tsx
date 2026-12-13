@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { useTranslations } from "@/i18n/provider";
-import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "@/i18n/provider";
+import { cn, intlLocale } from "@/lib/utils";
 import type { VehicleDamage } from "@/types";
 import { PaintThicknessReport, type PaintThicknessReading } from "@/components/vehicle/PaintThicknessReport";
 
@@ -36,6 +36,7 @@ export function ConditionReport({
   paintReadings?: PaintThicknessReading[];
 }) {
   const t = useTranslations("vehicle");
+  const locale = useLocale();
 
   // Only "real" readings count — a null reading_microns coerces to 0 upstream,
   // which must not surface the per-panel grid (or hide the gauge-photo fallback).
@@ -121,7 +122,7 @@ export function ConditionReport({
               <Calendar className="size-4 text-brand-600" />
               <span className="font-medium text-grey-700">{t("inspectedOn")}</span>
               <span className="text-grey-900">
-                {new Date(inspectionDate).toLocaleDateString("en-GB", {
+                {new Date(inspectionDate).toLocaleDateString(intlLocale(locale), {
                   weekday: "short", day: "numeric", month: "long", year: "numeric",
                 })}
               </span>

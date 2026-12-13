@@ -18,7 +18,7 @@ import { settleEndedAuctions } from "@/lib/auctions";
 import { getAppSettings } from "@/lib/settings";
 import { LISTING_UNAVAILABLE_URL, isMissingRow } from "@/lib/listing-redirect";
 import { isStripeConfigured } from "@/lib/stripe";
-import { getTranslations } from "@/i18n/server";
+import { getTranslations, resolveLocale } from "@/i18n/server";
 import { auctionPhase, cn } from "@/lib/utils";
 
 interface InvoiceRow {
@@ -57,6 +57,7 @@ export default async function AuctionWonPage({
   const supabase = await createClient();
   const t = await getTranslations("timeline");
   const tp = await getTranslations("purchase");
+  const locale = await resolveLocale();
 
   const [{ data: { user } }, { biddingEnabled }] = await Promise.all([
     supabase.auth.getUser(),
@@ -198,6 +199,7 @@ export default async function AuctionWonPage({
             currentStatus={v.status ?? null}
             soldAtIso={v.sold_at ?? null}
             events={statusEvents}
+            locale={locale}
           />
         )}
 
