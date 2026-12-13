@@ -20,6 +20,7 @@ import { LISTING_UNAVAILABLE_URL, isMissingRow } from "@/lib/listing-redirect";
 import { isStripeConfigured } from "@/lib/stripe";
 import { getTranslations, resolveLocale } from "@/i18n/server";
 import { auctionPhase, cn } from "@/lib/utils";
+import type { ShippingChoice } from "@/components/vehicle/ShippingOptions";
 
 interface InvoiceRow {
   id: string;
@@ -31,6 +32,7 @@ interface InvoiceRow {
   platform_fee_eur: number | string;
   total_eur: number | string;
   shipping_method: string | null;
+  shipping_port: string | null;
   shipping_eur: number | string | null;
   shipping_distance_km: number | null;
   extras: { name: string; price_eur: number }[] | null;
@@ -56,10 +58,20 @@ type WonAuctionRow = {
 
 export default async function AuctionWonPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ ship?: string; port?: string; tuv?: string }>;
 }) {
   const { id } = await params;
+  // The choice made on the vehicle page (BuyPanel appends it): the order's
+  // starting point until the buyer confirms one.
+  const sp = await searchParams;
+  const initialChoice: ShippingChoice | null = sp.ship === "door"
+    ? { method: { kind: "door" }, tuv: sp.tuv === "1" }
+    : sp.ship === "port"
+      ? { method: { kind: "port", port: (sp.port ?? "Hamburg").slice(0, 40) }, tuv: sp.tuv === "1" }
+      : null;
   const supabase = await createClient();
   const t = await getTranslations("timeline");
   const tp = await getTranslations("purchase");
@@ -120,7 +132,7 @@ export default async function AuctionWonPage({
       .from("invoices")
       .select(`
         id, status, invoice_number, created_at, payment_confirmed_at,
-        amount_eur, platform_fee_eur, total_eur, shipping_method, shipping_eur, shipping_distance_km,
+        amount_eur, platform_fee_eur, total_eur, shipping_method, shipping_port, shipping_eur, shipping_distance_km,
         extras, shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
         shipping_latitude, shipping_longitude
       `)
@@ -138,6 +150,7 @@ export default async function AuctionWonPage({
         totalEur: Number(invoice.total_eur),
         shippingMethod: invoice.shipping_method === "door_to_door" || invoice.shipping_method === "standard"
           ? invoice.shipping_method : null,
+        shippingPort: invoice.shipping_port ?? null,
         shippingEur: invoice.shipping_eur != null ? Number(invoice.shipping_eur) : null,
         distanceKm: invoice.shipping_distance_km,
         extras: Array.isArray(invoice.extras) ? invoice.extras : [],
@@ -227,6 +240,7 @@ export default async function AuctionWonPage({
             createdAtIso={invoice?.created_at ?? null}
             confirmedAtIso={invoice?.payment_confirmed_at ?? null}
             stored={stored}
+            initialChoice={initialChoice}
             sharePdfUrl={sharePdfUrl}
           />
         )}

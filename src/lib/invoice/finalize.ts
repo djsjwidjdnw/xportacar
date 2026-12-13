@@ -23,6 +23,7 @@ import { serverShippingEur, serverPriceExtras } from "@/lib/distance";
 interface FinalizedInvoice {
   invoice_number: string | null;
   shipping_method: "standard" | "door_to_door";
+  shipping_port: string | null;
   shipping_eur: number;
   shipping_distance_km: number | null;
   shipping_address: string | null;
@@ -45,6 +46,8 @@ const finiteOrNull = (v: number | null | undefined) =>
 export interface FinalizeInvoiceInput {
   invoiceId: string;
   shippingMethod: "standard" | "door_to_door";
+  /** RoRo destination for standard shipping (validated by the database, Hamburg otherwise). */
+  shippingPort?: string | null;
   shippingEur: number;
   distanceKm?: number | null;
   shippingLine1?: string | null;
@@ -85,6 +88,7 @@ export async function finalizeInvoiceAndEmail(
     p_latitude: finiteOrNull(input.shippingLatitude),
     p_longitude: finiteOrNull(input.shippingLongitude),
     p_extras: (Array.isArray(input.extras) ? input.extras : []).map((e) => ({ name: String(e?.name ?? "") })),
+    p_port: input.shippingMethod === "standard" ? input.shippingPort?.trim() || null : null,
   });
   if (error) return { ok: false, error: RPC_ERRORS[error.message] ?? error.message };
   const f = stored as FinalizedInvoice;
@@ -126,7 +130,7 @@ export async function finalizeInvoiceAndEmail(
         ? shippingDistanceKm
           ? `Door-to-door delivery (${shippingDistanceKm} km)`
           : "Door-to-door delivery"
-        : "Standard port shipping";
+        : `Standard port shipping (${f.shipping_port ?? "Hamburg"})`;
     if (!buyer?.email) {
       console.warn(`[invoice email] invoice ${num}: no buyer email on file — NOT sent`);
     } else {
@@ -149,6 +153,7 @@ export async function finalizeInvoiceAndEmail(
         shippingEur,
         shippingLabel,
         shippingMethod: f.shipping_method === "door_to_door" ? "door_to_door" : "standard",
+        shippingPort: f.shipping_port,
         distanceKm: shippingDistanceKm,
         shippingAddress: formattedAddress,
         pdfUrl,

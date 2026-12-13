@@ -41,6 +41,8 @@ export interface StoredOrder {
   feeEur: number;
   totalEur: number;
   shippingMethod: "standard" | "door_to_door" | null;
+  /** RoRo port of a confirmed standard order (043); null before or for door-to-door. */
+  shippingPort?: string | null;
   shippingEur: number | null;
   distanceKm: number | null;
   extras: { name: string; price_eur: number }[];
@@ -65,7 +67,7 @@ const noopSubscribe = () => () => {};
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
-  stored, sharePdfUrl,
+  stored, initialChoice, sharePdfUrl,
 }: {
   vehicle: { year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
   hammerEur: number;
@@ -75,6 +77,8 @@ export function WonInvoice({
   createdAtIso: string | null;
   confirmedAtIso: string | null;
   stored: StoredOrder | null;
+  /** The choice made on the vehicle page, used until an order is confirmed. */
+  initialChoice?: ShippingChoice | null;
   /** Signed, login-free PDF link (7 days) for "Share via email". */
   sharePdfUrl: string | null;
 }) {
@@ -85,12 +89,17 @@ export function WonInvoice({
   const router = useRouter();
   const { format } = useCurrency();
 
-  // Start from the stored order when there is one.
+  // Start from the stored order when there is one, else from the choice made
+  // on the vehicle page (it used to reset to Hamburg / no TÜV here).
   const storedTuv = (stored?.extras ?? []).some((e) => isTuvExtra(e.name));
-  const [shipping, setShipping] = useState<ShippingChoice>(() => ({
-    method: stored?.shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port: "Hamburg" },
-    tuv: storedTuv,
-  }));
+  const [shipping, setShipping] = useState<ShippingChoice>(() => (
+    stored?.shippingMethod
+      ? {
+          method: stored.shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port: stored.shippingPort ?? "Hamburg" },
+          tuv: storedTuv,
+        }
+      : initialChoice ?? { method: { kind: "port", port: "Hamburg" }, tuv: false }
+  ));
   const [address, setAddress] = useState<DeliveryAddress>(stored?.address ?? EMPTY_DELIVERY_ADDRESS);
   const [savingOrder, startSave] = useTransition();
   const [now, setNow] = useState(() => new Date());
@@ -167,6 +176,7 @@ export function WonInvoice({
       const res = await finalizeInvoiceShippingAction({
         invoiceId,
         shippingMethod: isDoor ? "door_to_door" : "standard",
+        shippingPort: shipping.method.kind === "port" ? shipping.method.port : null,
         shippingEur: methodEur,
         distanceKm,
         shippingAddress: oneLine,

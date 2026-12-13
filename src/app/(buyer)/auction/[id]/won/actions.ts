@@ -257,6 +257,7 @@ export async function finalizeInvoiceShippingAction(input: {
   shippingLatitude?: number | null;
   shippingLongitude?: number | null;
   extras?: { name: string; price_eur: number }[];
+  shippingPort?: string | null;
 }): Promise<{ ok: boolean; error?: string; totalEur?: number }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -274,6 +275,7 @@ export async function finalizeInvoiceShippingAction(input: {
   const res = await finalizeInvoiceAndEmail(supabase, {
     invoiceId: input.invoiceId,
     shippingMethod: input.shippingMethod,
+    shippingPort: input.shippingPort,
     shippingEur: input.shippingEur,
     distanceKm: input.distanceKm,
     shippingLine1: input.shippingLine1,

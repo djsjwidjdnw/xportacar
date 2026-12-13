@@ -341,6 +341,7 @@ export async function sendInvoiceEmail(args: {
   shippingEur: number;
   shippingLabel?: string;
   shippingMethod?: "standard" | "door_to_door" | null;
+  shippingPort?: string | null;
   distanceKm?: number | null;
   shippingAddress?: string | null;
   pdfUrl?: string;
@@ -361,6 +362,7 @@ export async function sendInvoiceEmail(args: {
       shippingEur: args.shippingEur,
       shippingLabel: args.shippingLabel,
       shippingMethod: args.shippingMethod,
+      shippingPort: args.shippingPort,
       distanceKm: args.distanceKm,
       shippingAddress: args.shippingAddress,
       pdfUrl: args.pdfUrl,

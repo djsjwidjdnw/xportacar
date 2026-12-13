@@ -54,6 +54,7 @@ export async function POST(
   const res = await finalizeInvoiceAndEmail(db, {
     invoiceId: id,
     shippingMethod: method,
+    shippingPort: str(body.shippingPort),
     shippingEur: Number(body.shippingEur) || 0,
     distanceKm: num(body.distanceKm),
     shippingLine1: str(body.shippingLine1),

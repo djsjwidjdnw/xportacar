@@ -23,6 +23,7 @@ import { daysLeftLabel, listingState } from "@/lib/listing";
 import { cn } from "@/lib/utils";
 import { buyNowAction } from "@/app/(buyer)/auction/actions";
 import type { KycStatus } from "@/types";
+import { rememberedChoiceQuery } from "@/components/vehicle/ShippingOptions";
 
 export function BuyPanel({
   vehicleId,
@@ -85,7 +86,7 @@ export function BuyPanel({
       return;
     }
     toast.ok(t("listing.purchaseDone"), t("listing.redirecting"));
-    router.push(`/auction/${listing.id}/won`);
+    router.push(`/auction/${listing.id}/won${rememberedChoiceQuery(vehicleId)}`);
   };
 
   return (

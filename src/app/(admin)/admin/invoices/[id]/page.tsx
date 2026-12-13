@@ -17,7 +17,7 @@ type AdminInvoiceDetail = {
   payment_confirmed_at: string | null; payment_verified_at: string | null;
   payment_proof_urls: { path?: string; url?: string; filename?: string; uploaded_at?: string }[] | null;
   payment_proof_note: string | null;
-  shipping_method: string | null; shipping_eur: number | null; shipping_distance_km: number | null; shipping_address: string | null;
+  shipping_method: string | null; shipping_port?: string | null; shipping_eur: number | null; shipping_distance_km: number | null; shipping_address: string | null;
   extras: { name: string; price_eur: number }[] | null; extras_eur: number | null;
   shipping_line1: string | null; shipping_line2: string | null; shipping_city: string | null; shipping_postal_code: string | null; shipping_country: string | null;
   buyer: { id: string; full_name: string | null; company_name: string | null; country: string | null; email: string | null; phone: string | null; company_registration: string | null } | null;
@@ -38,7 +38,7 @@ export default async function AdminInvoiceDetailPage({
     .select(`
       id, invoice_number, amount_eur, platform_fee_eur, total_eur, status, created_at, paid_at,
       payment_confirmed_at, payment_verified_at, payment_proof_urls, payment_proof_note,
-      shipping_method, shipping_eur, shipping_distance_km, shipping_address, extras, extras_eur,
+      shipping_method, shipping_port, shipping_eur, shipping_distance_km, shipping_address, extras, extras_eur,
       shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
       buyer:profiles!buyer_id ( id, full_name, company_name, country, email, phone, company_registration ),
       vehicle:vehicles!vehicle_id ( id, year, make, model, vin, exterior_color, mileage_km ),
@@ -86,7 +86,7 @@ export default async function AdminInvoiceDetailPage({
     inv.shipping_method === "door_to_door"
       ? `Door-to-door delivery${inv.shipping_distance_km != null ? ` (${inv.shipping_distance_km} km)` : ""}`
       : inv.shipping_method === "standard"
-        ? "Standard port shipping"
+        ? `Standard port shipping (${inv.shipping_port ?? "Hamburg"})`
         : null;
   const extrasList: { name: string; price_eur: number }[] = Array.isArray(inv.extras) ? inv.extras : [];
 

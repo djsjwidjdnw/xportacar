@@ -21,6 +21,7 @@ interface InvoicePdfRow {
   created_at: string | null;
   payment_confirmed_at: string | null;
   shipping_method: string | null;
+  shipping_port?: string | null;
   shipping_eur: Num;
   shipping_distance_km: number | null;
   extras: unknown;
@@ -101,7 +102,7 @@ export async function renderInvoicePdf(
     .from("invoices")
     .select(`
       id, invoice_number, amount_eur, platform_fee_eur, total_eur, status, created_at, payment_confirmed_at,
-      shipping_method, shipping_eur, shipping_distance_km, extras, extras_eur,
+      shipping_method, shipping_port, shipping_eur, shipping_distance_km, extras, extras_eur,
       shipping_address, shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
       buyer:profiles!buyer_id ( full_name, company_name, country, email, phone, company_registration ),
       vehicle:vehicles!vehicle_id ( year, make, model, trim, vin, exterior_color, mileage_km )
@@ -123,7 +124,7 @@ export async function renderInvoicePdf(
   const shippingLabel = inv.shipping_method === "door_to_door"
     ? `Door-to-Door Delivery${inv.shipping_distance_km != null ? ` (${inv.shipping_distance_km} km)` : ""}`
     : inv.shipping_method === "standard"
-      ? "Standard Port Shipping"
+      ? `Standard Port Shipping (${inv.shipping_port ?? "Hamburg"})`
       : "Shipping (choose and confirm on your order page)";
   const extrasList: { name: string; price_eur: number }[] = Array.isArray(inv.extras) ? inv.extras : [];
   const extrasEur = extrasList.reduce((s, e) => s + (Number(e.price_eur) || 0), 0);
