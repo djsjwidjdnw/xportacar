@@ -47,7 +47,8 @@ export async function registerBuyer(
   supabase: SupabaseClient,
   input: RegisterInput,
 ): Promise<RegisterResult> {
-  const t = createTranslator(isLocale(input.locale) ? input.locale : DEFAULT_LOCALE);
+  const locale = isLocale(input.locale) ? input.locale : DEFAULT_LOCALE;
+  const t = createTranslator(locale);
   const email = input.email.trim();
   const fullName = input.fullName.trim();
   const companyName = (input.companyName ?? "").trim();
@@ -101,11 +102,15 @@ export async function registerBuyer(
         role:            "buyer",
         kyc_status:      "pending",
         kyc_is_business: isBusiness,
+        // The language they registered in: every later e-mail uses it, and the
+        // buyer app switches to it on launch (it prefers profile.language).
+        language:        locale,
       },
       { onConflict: "id" },
     );
 
-  await sendWelcomeEmail({ to: email, name: fullName, locale: input.locale });
+  await sendWelcomeEmail({ to: email, name: fullName, locale });
+  await admin.from("automated_email_log").insert({ user_id: data.user.id, kind: "welcome" });
 
   return {
     ok: true,
