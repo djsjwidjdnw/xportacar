@@ -213,7 +213,7 @@ export default async function IntegrationsPage() {
           title="Auto.dev — VIN decoding (read-only here)"
           status={autodev ? configured(autodev.set) : { label: "Unknown", tone: "info", detail: "The status check did not answer." }}
           last4={autodev?.last4 ?? null}
-          where="Edge Function secret AUTODEV_API_KEY (vin-decoder-proxy, valuation-proxy)"
+          where="Edge Function secret AUTODEV_API_KEY (vin-decoder-proxy)"
           usage="Lookups are not logged. Plan-based pricing (auto.dev Starter)."
           steps={[
             <>Sign in at <Ext href="https://auto.dev/">auto.dev</Ext> and copy the API key from the dashboard.</>,

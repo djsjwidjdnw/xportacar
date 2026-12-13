@@ -192,8 +192,8 @@ async function sha1Hex(s: string): Promise<string> {
 //
 // Vincario lookups are precious — never call for valuation. This decode is the
 // ONLY place Vincario is ever hit, it is gated (free sources first), cached, and
-// usage-logged. Valuation uses auto.dev listings exclusively (valuation-proxy),
-// which never imports or references Vincario.
+// usage-logged (and capped per day, below). There is no valuation proxy any more
+// (valuation-proxy was deleted on 2026-12-13).
 async function decodeVincario(vin: string): Promise<Partial<DecodedVehicle> | null> {
   const control = (await sha1Hex(`${vin}|decode|${VINCARIO_API_KEY}|${VINCARIO_SECRET_KEY}`)).substring(0, 10);
   const url = `https://api.vindecoder.eu/3.2/${VINCARIO_API_KEY}/${control}/decode/${vin}.json`;
@@ -246,6 +246,18 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "rate_limited", message: "Too many requests, slow down." }, 429);
   }
 
+  // Only inspectors (and admins) decode VINs — the inspection wizard. Any other
+  // signed-in account (buyer signup is open) could otherwise run paid lookups.
+  const db = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+  );
+  const { data: who } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const role = (who as { role?: string } | null)?.role ?? "";
+  if (!["inspector", "admin", "superadmin"].includes(role)) {
+    return jsonResponse({ error: "forbidden" }, 403);
+  }
+
   let body: { vin?: string };
   try { body = await req.json(); } catch { return jsonResponse({ error: "invalid_json" }, 400); }
   const vin = String(body.vin ?? "").trim().toUpperCase();
@@ -269,10 +281,6 @@ Deno.serve(async (req) => {
   // within 90 days). Every billable call is usage-logged. Failures are swallowed
   // so the request still returns whatever the free sources provided.
   if (VINCARIO_API_KEY && VINCARIO_SECRET_KEY && !allRequiredFieldsFilled(merged)) {
-    const db = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-    );
     const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
 
     // Cache check — reuse a recent Vincario decode instead of paying again.
@@ -292,7 +300,20 @@ Deno.serve(async (req) => {
       console.error(`[vin-decoder-proxy] cache read failed: ${(e as Error)?.message}`);
     }
 
+    // Hard ceiling on paid lookups across all users (VINCARIO_DAILY_CAP, default
+    // 20 per 24 h; normal use is a handful a month). Over it, the free sources'
+    // result is returned as is. The in-memory rate limit alone is per instance.
+    let capped = false;
     if (!vinc) {
+      const cap = Number(Deno.env.get("VINCARIO_DAILY_CAP") ?? "20");
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { count: used, error: capErr } = await db
+        .from("vincario_usage_log").select("id", { count: "exact", head: true }).gte("called_at", since);
+      capped = !!capErr || !Number.isFinite(cap) || (used ?? 0) >= cap;
+      if (capped) console.warn(`[vin-decoder-proxy] Vincario skipped (daily cap ${used ?? "?"}/${cap}${capErr ? ", count failed" : ""})`);
+    }
+
+    if (!vinc && !capped) {
       try {
         vinc = await decodeVincario(vin);
         if (vinc) {

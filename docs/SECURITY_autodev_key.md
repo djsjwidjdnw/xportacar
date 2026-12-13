@@ -27,7 +27,7 @@ key is **not** stored in any committed file.
 
 | Function | Body | Calls |
 |----------|------|-------|
-| `valuation-proxy`  | `{ make, model, year, trim?, mileage? }` | auto.dev listings API |
+| ~~`valuation-proxy`~~ | — | deleted 2026-12-13 (feature removed 2026-10-15; any signed-in account could call it) |
 | `vin-decoder-proxy`| `{ vin }` (validated 17 chars) | auto.dev VIN API |
 
 Both: require a valid Supabase JWT (`verify_jwt` on by default + an in-function
@@ -61,8 +61,7 @@ code change was needed — just the env var.
 # 1. Set the key as a Function secret (used by BOTH functions):
 supabase secrets set AUTODEV_API_KEY=sk_ad_<ROTATED_KEY>
 
-# 2. Deploy the two functions:
-supabase functions deploy valuation-proxy
+# 2. Deploy the function:
 supabase functions deploy vin-decoder-proxy
 ```
 (`SUPABASE_URL` / `SUPABASE_ANON_KEY` are injected into functions automatically;

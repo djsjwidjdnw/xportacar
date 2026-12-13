@@ -15,8 +15,8 @@ has a script or command.
 - [x] **auto.dev API key rotated + moved server-side** (done 2026-06-09 — the
       mobile apps no longer carry the key; they call Edge Functions). Remaining
       **[manual]** steps: `supabase secrets set AUTODEV_API_KEY=<rotated>`,
-      `supabase functions deploy valuation-proxy`,
-      `supabase functions deploy vin-decoder-proxy`. (Vercel no longer needs
+      `supabase functions deploy vin-decoder-proxy`. (`valuation-proxy` was deleted on
+      2026-12-13 — unused since the valuation feature was removed on 2026-10-15.) (Vercel no longer needs
       `AUTODEV_API_KEY`: the web stopped reading it on 2026-10-15 and it was removed
       from Vercel.) See [`docs/SECURITY_autodev_key.md`](./SECURITY_autodev_key.md).
 - [ ] **Take a database backup** (Supabase → Database → Backups) before any
