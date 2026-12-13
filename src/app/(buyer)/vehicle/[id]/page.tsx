@@ -328,9 +328,11 @@ export default async function VehicleDetailPage({
               <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-grey-900 sm:text-4xl">
                 {v.year} {v.make} {v.model}{v.trim ? ` ${v.trim}` : ""}
               </h1>
-              <p className="mt-1 text-grey-500">
-                {v.exterior_color} · {v.interior_color}
-              </p>
+              {(v.exterior_color || v.interior_color) && (
+                <p className="mt-1 text-grey-500">
+                  {[v.exterior_color, v.interior_color].filter(Boolean).join(" · ")}
+                </p>
+              )}
             </header>
 
             <section className="rounded-2xl border border-grey-200 bg-white p-6 shadow-xs">
