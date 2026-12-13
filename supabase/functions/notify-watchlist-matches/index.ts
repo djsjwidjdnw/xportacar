@@ -1,6 +1,13 @@
-// notify-watchlist-matches — cron Edge Function (every 30 min). Scans vehicles
-// that became 'listed' in the last ~35 min and emails users whose SAVED SEARCH
-// matches, max 1 watchlist email per user per day.
+// notify-watchlist-matches — cron Edge Function (every 30 min). Finds listings
+// that went live in the last ~35 min (an active auctions row whose start_time is
+// in the window — a publish, a relist, or an auction starting) and emails users
+// whose SAVED SEARCH matches, max 1 watchlist email per user per day.
+//
+// It used to scan vehicles with status 'listed' updated in the window. In the
+// fixed-price marketplace a published car is 'in_auction' and 'listed' means the
+// 7-day listing EXPIRED (close-expired-auctions puts it back), so new listings
+// never matched and every expiry would have emailed a car that is no longer for
+// sale.
 //
 // Matching (conservative, anti-spam): a saved_searches.filters row matches a
 // vehicle if its `make` equals the vehicle make (case-insensitive) OR its `q`
@@ -25,17 +32,25 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
 
+  const nowIso = new Date().toISOString();
   const sinceIso = new Date(Date.now() - 35 * 60 * 1000).toISOString();
 
-  // Newly-listed vehicles (updated into 'listed' in the window). updated_at is
-  // bumped by the set_updated_at trigger when status flips.
-  const { data: vehicles, error } = await admin
-    .from("vehicles")
-    .select("id, make, model, year, listed_price_eur, buy_now_price_eur")
-    .eq("status", "listed")
-    .gte("updated_at", sinceIso);
+  // Listings that went live in the window and are still live.
+  const { data: listings, error } = await admin
+    .from("auctions")
+    .select("id, start_time, end_time, buy_now_price_eur, starting_price_eur, vehicle:vehicles!vehicle_id ( id, make, model, year )")
+    .eq("status", "active")
+    .gte("start_time", sinceIso)
+    .lte("start_time", nowIso)
+    .gt("end_time", nowIso);
   if (error) return json({ error: error.message }, 500);
-  if (!vehicles || vehicles.length === 0) return json({ ok: true, vehicles: 0, sent: 0 });
+  const vehicles = ((listings ?? []) as ListingRow[])
+    .map((l) => {
+      const v = Array.isArray(l.vehicle) ? l.vehicle[0] : l.vehicle;
+      return v ? { ...v, price: l.buy_now_price_eur ?? l.starting_price_eur ?? null } : null;
+    })
+    .filter((v): v is NewListing => v !== null);
+  if (vehicles.length === 0) return json({ ok: true, vehicles: 0, sent: 0 });
 
   // All saved searches + their owners' email/language.
   const { data: searches } = await admin
@@ -68,7 +83,7 @@ Deno.serve(async (req) => {
         .limit(1);
       if (recent && recent.length > 0) { emailedThisRun.add(s.user_id); continue; }
 
-      const price = v.buy_now_price_eur ?? v.listed_price_eur ?? null;
+      const price = v.price;
       const ok = await postEmail(SITE, secret, {
         kind: "watchlist_match", to, locale: prof?.language ?? undefined,
         vehicleTitle: title, vehicleId: v.id, priceEur: price ?? undefined,
@@ -84,6 +99,16 @@ Deno.serve(async (req) => {
   console.log(`notify-watchlist-matches: vehicles=${vehicles.length} sent=${sent}`);
   return json({ ok: true, vehicles: vehicles.length, sent });
 });
+
+interface ListingRow {
+  id: string;
+  start_time: string;
+  end_time: string;
+  buy_now_price_eur: number | null;
+  starting_price_eur: number | null;
+  vehicle: { id: string; make: string; model: string; year: number } | { id: string; make: string; model: string; year: number }[] | null;
+}
+interface NewListing { id: string; make: string; model: string; year: number; price: number | null }
 
 interface SavedSearch {
   user_id: string;
