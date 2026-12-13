@@ -4,7 +4,8 @@ import { Clock, MailCheck, ShieldCheck, ShieldX } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { KycResubmit } from "@/components/kyc/KycResubmit";
 import { createClient } from "@/lib/supabase/server";
-import { getTranslations } from "@/i18n/server";
+import { getTranslations, resolveLocale } from "@/i18n/server";
+import { kycReasonText } from "@/lib/kyc-reasons";
 import type { Profile } from "@/types";
 
 export async function generateMetadata() {
@@ -43,7 +44,7 @@ export default async function PendingVerificationPage() {
       <Shell icon={<ShieldX className="h-7 w-7" />} tone="error" title={t("rejectedTitle")} body={t("rejectedBody")}>
         {profile?.kyc_rejection_reason && (
           <p className="rounded-lg bg-error-50 px-4 py-3 text-left text-sm text-error-700">
-            <span className="font-semibold">{t("reasonLabel")}:</span> {profile.kyc_rejection_reason}
+            <span className="font-semibold">{t("reasonLabel")}:</span> {kycReasonText(profile.kyc_rejection_reason, await resolveLocale())}
           </p>
         )}
         <div className="pt-2 text-left">

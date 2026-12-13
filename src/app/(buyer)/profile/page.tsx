@@ -10,6 +10,7 @@ import { ChangePasswordSection } from "@/components/profile/ChangePasswordSectio
 import { createClient } from "@/lib/supabase/server";
 import { signKycDoc } from "@/lib/kyc/signDocs";
 import { getTranslations, resolveLocale } from "@/i18n/server";
+import { kycReasonText } from "@/lib/kyc-reasons";
 import { enumLabel } from "@/i18n/labels";
 import { formatRelativeTime, initials, intlLocale } from "@/lib/utils";
 import type { KycSubmission, Profile } from "@/types";
@@ -116,7 +117,7 @@ export default async function ProfilePage() {
             </p>
             {profile.kyc_status === "rejected" && profile.kyc_rejection_reason && (
               <p className="mt-3 rounded-lg bg-error-50 px-4 py-3 text-sm text-error-700">
-                <span className="font-semibold">{tp("reason")}</span> {profile.kyc_rejection_reason}
+                <span className="font-semibold">{tp("reason")}</span> {kycReasonText(profile.kyc_rejection_reason, await resolveLocale())}
               </p>
             )}
 

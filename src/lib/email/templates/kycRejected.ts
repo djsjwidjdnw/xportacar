@@ -7,6 +7,7 @@ import {
   type EmailLocale,
   type Localized,
 } from "./layout";
+import { kycReasonText } from "../../kyc-reasons";
 
 type Copy = {
   subject: string;
@@ -63,7 +64,7 @@ export function kycRejectedEmail(args: {
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
   const name = args.name?.trim();
-  const reason = args.reason?.trim();
+  const reason = kycReasonText(args.reason, args.locale);
   const reasonBlock = reason
     ? `<br/><br/><strong>${c.reasonLabel}:</strong> ${escapeHtml(reason)}`
     : "";

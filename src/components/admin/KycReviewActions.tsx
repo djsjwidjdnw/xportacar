@@ -7,6 +7,7 @@ import { Check, ExternalLink, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { KYC_REASONS } from "@/lib/kyc-reasons";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -21,15 +22,9 @@ export type KycReviewDoc = {
   status: string;
 };
 
-// Canonical English reasons — stored on the profile + emailed to the buyer, so
-// kept language-stable (the email shell localizes around them).
-const COMMON_REASONS = [
-  "Document is unclear or unreadable",
-  "Document appears expired",
-  "Name on document does not match account",
-  "Trade licence required for business account",
-  "Document type not accepted",
-];
+// Canonical English reasons (stored as English; buyers read them translated —
+// see lib/kyc-reasons.ts). A typed reason is sent as written.
+const COMMON_REASONS: readonly string[] = KYC_REASONS;
 const OTHER = "__other__";
 
 const ID_LABELS: Record<string, string> = {
@@ -120,7 +115,7 @@ export function KycReviewActions({
           <Info label="Registered" value={fmtDate(registeredAt)} />
           <Info label="Account type" value={isBusiness ? "Business" : "Personal"} />
           <Info label="ID type" value={idType ? ID_LABELS[idType] ?? idType : "—"} />
-          <Info label="Status" value={status} />
+          <Info label="Status" value={status.charAt(0).toUpperCase() + status.slice(1)} />
         </div>
 
         {/* Section 2 — documents */}
@@ -182,7 +177,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-grey-500">{label}</p>
-      <p className="truncate text-sm text-grey-900 capitalize">{value}</p>
+      <p className="truncate text-sm text-grey-900">{value}</p>
     </div>
   );
 }
