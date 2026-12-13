@@ -54,7 +54,7 @@ GUIDED INSPECTION WIZARD
 • Record a Paint Thickness Test photo to document the gauge reading
 • Log damage by panel with severity and a photo for each issue
 • Attach documents (registration, service book, insurance)
-• Suggest an asking price from market data for the admin team to review
+• Record the seller's asking price for the admin team to review
 
 DESIGNED FOR THE FIELD
 • Works step by step so nothing is missed before submission

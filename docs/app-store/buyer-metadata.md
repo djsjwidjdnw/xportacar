@@ -63,7 +63,7 @@ ORDER & PAYMENT
 • Itemized invoice with vehicle price, platform fee and your chosen shipping
 
 SHIPPING & DELIVERY
-• Choose warehouse pickup in Dubai, RoRo or container shipping to major EU ports, or door-to-door delivery
+• Choose RoRo shipping to Hamburg, Bremerhaven, Rotterdam, Antwerp, Genoa or Barcelona, or door-to-door delivery in the EU
 • Add optional German Registration (TÜV)
 • Import duties, customs and VAT are clearly disclosed as the buyer's responsibility
 
