@@ -48,3 +48,26 @@ select cron.schedule(
 --   select pg_size_pretty(pg_total_relation_size('net._http_response')),
 --          pg_size_pretty(pg_total_relation_size('cron.job_run_details'));
 --   select jobname, schedule, active from cron.job order by jobname;
+
+-- =====================================================================
+-- 5) Orphaned files in Storage (inventory 13 Dec, after the audit's own
+--    test data was removed). Delete them in the dashboard (Storage → bucket →
+--    select → Delete): direct DELETEs on storage.objects are blocked by the
+--    protect_delete trigger, and the files themselves must go too.
+--
+--   vehicle-photos (PUBLIC bucket — readable by anyone with the URL):
+--     documents/292094c2-ddf3-4005-becd-a14388533a23/   3 files, 9 Nov 2026
+--         registration-type photos (seller data) of a car that no longer exists
+--     photos/292094c2-ddf3-4005-becd-a14388533a23/     30 files, 9 Nov 2026
+--         uploaded by an admin account; no vehicle references them
+--   kyc-documents (private) — identity documents of accounts that no longer exist:
+--     14f22184-da50-4a01-bb12-29760e784785/             1 file, 20 Jun 2026
+--     a09c7de8-f146-4fed-8653-826489af5d0b/             2 files, 20 Jun 2026
+--     (decide together with the KYC retention question: the privacy policy says
+--      KYC is kept 5 years after the last transaction, but account deletion
+--      removes the KYC rows and leaves these files behind)
+--   payment-proofs (private) — invoices no longer exist:
+--     977d42cd-c392-4399-91f3-1339efefba71/             1 file, 16 Jun 2026
+--     f2acb741-b5c5-415c-b7d0-befb6daa4e1c/             1 file,  9 Jun 2026
+--
+-- Read back: select bucket_id, count(*) from storage.objects group by 1;
