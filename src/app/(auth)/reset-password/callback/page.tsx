@@ -41,6 +41,19 @@ export default function ResetPasswordCallbackPage() {
     });
 
     (async () => {
+      // Implicit flow (resets requested in the buyer and Inspector apps): the
+      // link lands here as #access_token=…&refresh_token=…&type=recovery. This
+      // browser client runs in PKCE mode and does NOT read such a fragment, so
+      // without this every app-initiated reset showed "link invalid".
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken && hash.get("type") === "recovery") {
+        const { error: setErr } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        // Drop the tokens from the address bar (and from history).
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (!setErr) { settled = true; setStatus("ready"); return; }
+      }
       // PKCE: exchange the ?code for a session (verifier is in the browser cookie).
       const code = new URLSearchParams(window.location.search).get("code");
       if (code) {
