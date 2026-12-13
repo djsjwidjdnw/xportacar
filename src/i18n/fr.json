@@ -487,7 +487,7 @@
     "s6Title": "Transferts internationaux",
     "s6Body": "XportACar opère entre les EAU et l'UE ; des données personnelles sont nécessairement transférées entre ces régions pour fournir le service. Pour les transferts hors EEE, nous nous appuyons — lorsque le RGPD le requiert — sur des garanties appropriées (par exemple les Clauses Contractuelles Types). La loi fédérale des EAU sur la protection des données personnelles (PDPL) s'applique parallèlement aux utilisateurs basés aux EAU.",
     "s7Title": "Durée de conservation",
-    "s7Body": "Nous ne conservons les données que le temps nécessaire :\n\n- Compte : tant qu'il est actif, plus jusqu'à 24 mois après clôture (sauf délai légal plus long).\n- KYC : généralement 5 ans après la dernière transaction (règles anti-blanchiment).\n- Transactions et factures : 7 ans pour les obligations fiscales/comptables.\n- Communications support : 24 mois après le dernier échange.\n- Journaux techniques : jusqu'à 12 mois.\n\nAu-delà, les données sont supprimées ou anonymisées.",
+    "s7Body": "Nous ne conservons les données que le temps nécessaire :\n\n- Compte : tant qu'il est actif, plus jusqu'à 24 mois après clôture (sauf délai légal plus long).\n- KYC (pièces d'identité et données de vérification) : tant que votre compte est ouvert et 5 ans après sa suppression, stockés de manière privée et accessibles uniquement aux administrateurs de XportACar, puis supprimés automatiquement (règles anti-blanchiment).\n- Transactions et factures : 7 ans pour les obligations fiscales/comptables.\n- Communications support : 24 mois après le dernier échange.\n- Journaux techniques : jusqu'à 12 mois.\n\nAu-delà, les données sont supprimées ou anonymisées.",
     "s8Title": "Vos droits",
     "s8Body": "Si vous êtes dans l'EEE, vous pouvez :\n\n- accéder aux données que nous détenons sur vous ;\n- corriger les données inexactes ou incomplètes ;\n- demander leur suppression (sous réserve des obligations légales de conservation) ;\n- limiter ou vous opposer à certains traitements ;\n- recevoir vos données dans un format portable ;\n- retirer un consentement lorsque le traitement repose sur celui-ci.\n\nÉcrivez à contact@xportacar.com. Nous répondons dans le délai d'un mois prévu par le RGPD, prolongeable de deux mois pour les demandes complexes.",
     "s9Title": "Cookies et analytique",
@@ -589,7 +589,7 @@
   "deleteAccount": {
     "button": "Supprimer le compte",
     "title": "Supprimer le compte",
-    "warning": "Cette action supprimera définitivement votre compte et toutes les données associées.",
+    "warning": "Cette action supprimera définitivement votre compte et vos données personnelles, à l'exception des documents que la loi nous oblige à conserver (voir ci-dessous).",
     "loseIntro": "Vous perdrez :",
     "loseBids": "Votre liste de suivi et vos recherches enregistrées",
     "loseInspections": "Votre historique d'inspections",
@@ -600,7 +600,8 @@
     "deleting": "Suppression…",
     "cancel": "Annuler",
     "success": "Votre compte a été supprimé.",
-    "failed": "Impossible de supprimer votre compte. Veuillez réessayer."
+    "failed": "Impossible de supprimer votre compte. Veuillez réessayer.",
+    "retained": "Les factures sont conservées sous forme anonymisée. Les documents KYC et les données de vérification ne sont pas supprimés avec votre compte : ils sont conservés 5 ans après la suppression, stockés de manière privée et accessibles uniquement aux administrateurs de XportACar, puis supprimés automatiquement."
   },
   "listing": {
     "price": "Prix",
@@ -758,7 +759,7 @@
     "s7Title": "Comment obtenir ma facture ?",
     "s7Body": "Après l'achat, choisissez l'option d'expédition et les extras. Votre facture est alors finalisée et vous est envoyée par e-mail avec les coordonnées bancaires et la facture en PDF. Vous pouvez aussi l'ouvrir à tout moment depuis « Mes achats ».",
     "s8Title": "Comment supprimer mon compte ?",
-    "s8Body": "Sur le site ou dans l'application, ouvrez votre profil, choisissez « Supprimer le compte » et tapez DELETE pour confirmer. La suppression est définitive : votre profil, votre liste de suivi et vos recherches enregistrées sont supprimés et vous perdez l'accès aux factures passées. Les factures sont conservées sous forme anonymisée. Vous recevez un e-mail de confirmation.",
+    "s8Body": "Sur le site ou dans l'application, ouvrez votre profil, choisissez « Supprimer le compte » et tapez DELETE pour confirmer. La suppression est définitive : votre profil, votre liste de suivi et vos recherches enregistrées sont supprimés et vous perdez l'accès aux factures passées. Les factures sont conservées sous forme anonymisée. Les documents KYC et les données de vérification ne sont pas supprimés avec votre compte : ils sont conservés 5 ans après la suppression, stockés de manière privée et accessibles uniquement aux administrateurs de XportACar, puis supprimés automatiquement. Vous recevez un e-mail de confirmation.",
     "s9Title": "Comment vous contacter ?",
     "s9Body": "Écrivez à contact@xportacar.com. Indiquez la référence du véhicule ou de la facture si vous l'avez."
   },

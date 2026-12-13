@@ -487,7 +487,7 @@
     "s6Title": "Internationale Übermittlungen",
     "s6Body": "XportACar agiert zwischen den VAE und der EU; personenbezogene Daten werden zur Erbringung des Dienstes zwangsläufig zwischen diesen Regionen übermittelt. Bei Übermittlungen außerhalb des EWR stützen wir uns – soweit nach DSGVO erforderlich – auf geeignete Garantien (z. B. Standardvertragsklauseln). Das VAE-Datenschutzgesetz (PDPL) gilt parallel für Nutzer in den VAE.",
     "s7Title": "Speicherdauer",
-    "s7Body": "Wir speichern Daten nur so lange wie nötig:\n\n- Konto: solange aktiv, zuzüglich bis zu 24 Monate nach Schließung (sofern nicht gesetzlich länger erforderlich).\n- KYC: in der Regel 5 Jahre nach der letzten Transaktion gemäß Geldwäschevorschriften.\n- Transaktionen und Rechnungen: 7 Jahre aus Steuer- und Buchhaltungsgründen.\n- Support-Kommunikation: 24 Monate nach dem letzten Kontakt.\n- Technische Protokolle: bis zu 12 Monate.\n\nNach diesen Fristen werden die Daten gelöscht oder anonymisiert.",
+    "s7Body": "Wir speichern Daten nur so lange wie nötig:\n\n- Konto: solange aktiv, zuzüglich bis zu 24 Monate nach Schließung (sofern nicht gesetzlich länger erforderlich).\n- KYC (Ausweisdokumente und Verifizierungsdaten): solange Ihr Konto besteht und 5 Jahre nach dessen Löschung, privat gespeichert und nur für XportACar-Administratoren zugänglich; danach werden sie automatisch gelöscht (Geldwäschevorschriften).\n- Transaktionen und Rechnungen: 7 Jahre aus Steuer- und Buchhaltungsgründen.\n- Support-Kommunikation: 24 Monate nach dem letzten Kontakt.\n- Technische Protokolle: bis zu 12 Monate.\n\nNach diesen Fristen werden die Daten gelöscht oder anonymisiert.",
     "s8Title": "Ihre Rechte",
     "s8Body": "Wenn Sie sich im EWR befinden, haben Sie das Recht:\n\n- auf Auskunft über die zu Ihnen gespeicherten Daten;\n- auf Berichtigung unrichtiger oder unvollständiger Daten;\n- auf Löschung (vorbehaltlich gesetzlicher Aufbewahrungspflichten);\n- auf Einschränkung oder Widerspruch gegen bestimmte Verarbeitungen;\n- auf Datenübertragbarkeit;\n- auf Widerruf einer erteilten Einwilligung.\n\nSchreiben Sie an contact@xportacar.com, um eines dieser Rechte auszuüben. Wir antworten innerhalb der DSGVO-Frist von einem Monat, die sich bei komplexen Anfragen um zwei Monate verlängern kann.",
     "s9Title": "Cookies und Analyse",
@@ -589,7 +589,7 @@
   "deleteAccount": {
     "button": "Konto löschen",
     "title": "Konto löschen",
-    "warning": "Dadurch werden Ihr Konto und alle zugehörigen Daten dauerhaft gelöscht.",
+    "warning": "Dadurch werden Ihr Konto und Ihre personenbezogenen Daten dauerhaft gelöscht – ausgenommen die Unterlagen, die wir gesetzlich aufbewahren müssen (siehe unten).",
     "loseIntro": "Sie verlieren:",
     "loseBids": "Ihre Merkliste und gespeicherten Suchen",
     "loseInspections": "Ihren Inspektionsverlauf",
@@ -600,7 +600,8 @@
     "deleting": "Wird gelöscht…",
     "cancel": "Abbrechen",
     "success": "Ihr Konto wurde gelöscht.",
-    "failed": "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+    "failed": "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+    "retained": "Rechnungen werden anonymisiert aufbewahrt. KYC-Dokumente und Verifizierungsdaten werden nicht mit Ihrem Konto gelöscht: Sie werden nach der Löschung 5 Jahre lang aufbewahrt, privat gespeichert und sind nur für XportACar-Administratoren zugänglich; danach werden sie automatisch gelöscht."
   },
   "listing": {
     "price": "Preis",
@@ -758,7 +759,7 @@
     "s7Title": "Wie erhalte ich meine Rechnung?",
     "s7Body": "Nach dem Kauf wählen Sie Versandoption und Extras. Ihre Rechnung wird dann abgeschlossen und Ihnen mit der Bankverbindung und der Rechnung als PDF per E-Mail geschickt. Sie können sie auch jederzeit unter „Meine Käufe“ öffnen.",
     "s8Title": "Wie lösche ich mein Konto?",
-    "s8Body": "Öffnen Sie auf der Website oder in der App Ihr Profil, wählen Sie „Konto löschen“ und geben Sie zur Bestätigung DELETE ein. Die Löschung ist endgültig: Ihr Profil, Ihre Merkliste und Ihre gespeicherten Suchen werden entfernt, und Sie verlieren den Zugriff auf frühere Rechnungen. Rechnungen werden anonymisiert aufbewahrt. Sie erhalten eine Bestätigung per E-Mail.",
+    "s8Body": "Öffnen Sie auf der Website oder in der App Ihr Profil, wählen Sie „Konto löschen“ und geben Sie zur Bestätigung DELETE ein. Die Löschung ist endgültig: Ihr Profil, Ihre Merkliste und Ihre gespeicherten Suchen werden entfernt, und Sie verlieren den Zugriff auf frühere Rechnungen. Rechnungen werden anonymisiert aufbewahrt. KYC-Dokumente und Verifizierungsdaten werden nicht mit Ihrem Konto gelöscht: Sie werden nach der Löschung 5 Jahre lang aufbewahrt, privat gespeichert und sind nur für XportACar-Administratoren zugänglich; danach werden sie automatisch gelöscht. Sie erhalten eine Bestätigung per E-Mail.",
     "s9Title": "Wie erreiche ich Sie?",
     "s9Body": "Schreiben Sie an contact@xportacar.com. Geben Sie, falls vorhanden, die Fahrzeug- oder Rechnungsreferenz an."
   },

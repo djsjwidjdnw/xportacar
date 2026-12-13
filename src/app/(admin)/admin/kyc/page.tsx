@@ -102,6 +102,26 @@ export default async function AdminKycPage() {
   });
   const pendingCount = buyers.filter(hasPending).length;
 
+  // KYC kept after account deletion (migration 041): 5 years, admin-only (RLS),
+  // then purged automatically by purge-kyc-retention.
+  const { data: retainedRaw } = await supabase
+    .from("kyc_retained")
+    .select("id, former_user_id, former_email, former_name, kyc_status, submissions, account_deleted_at, purge_after")
+    .order("account_deleted_at", { ascending: false });
+  type RetainedRow = {
+    id: string; former_user_id: string; former_email: string | null; former_name: string | null;
+    kyc_status: string | null; submissions: { file_url?: string | null; document_type?: string | null }[] | null;
+    account_deleted_at: string; purge_after: string;
+  };
+  const retained = await Promise.all(((retainedRaw ?? []) as RetainedRow[]).map(async (r) => ({
+    ...r,
+    files: await Promise.all((r.submissions ?? []).map(async (s, i) => ({
+      label: s.document_type ? s.document_type.replace(/_/g, " ") : `file ${i + 1}`,
+      url: await signKycDoc(s.file_url ?? null),
+    }))),
+  })));
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -186,6 +206,53 @@ export default async function AdminKycPage() {
           </Table>
         </div>
       )}
+
+      <section className="mt-10">
+        <h2 className="text-lg font-bold text-grey-900">Kept after account deletion</h2>
+        <p className="mt-1 text-sm text-grey-600">
+          KYC documents and verification records of deleted accounts: kept for 5 years after deletion,
+          visible to admins only, then deleted automatically.
+        </p>
+        {retained.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-grey-200 p-6 text-center text-sm text-grey-500">None.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-grey-200 bg-white">
+            <Table>
+              <TableHeader>
+                <TableRow className="[&>th]:px-5">
+                  <TableHead>Former account</TableHead>
+                  <TableHead>KYC status</TableHead>
+                  <TableHead>Deleted</TableHead>
+                  <TableHead>Deleted automatically</TableHead>
+                  <TableHead>Documents</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {retained.map((r) => (
+                  <TableRow key={r.id} className="[&>td]:px-5 [&>td]:py-3">
+                    <TableCell>
+                      <p className="font-medium text-grey-900">{r.former_name || r.former_email || "—"}</p>
+                      <p className="text-xs text-grey-500">{r.former_name && r.former_email ? r.former_email : r.former_user_id.slice(0, 8)}</p>
+                    </TableCell>
+                    <TableCell className="text-sm text-grey-700">{r.kyc_status ?? "—"}</TableCell>
+                    <TableCell className="text-sm text-grey-700">{day(r.account_deleted_at)}</TableCell>
+                    <TableCell className="text-sm text-grey-700">{day(r.purge_after)}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2">
+                        {r.files.map((f, i) => f.url ? (
+                          <a key={i} href={f.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-700 hover:underline">{f.label}</a>
+                        ) : (
+                          <span key={i} className="text-sm text-grey-400">{f.label} (missing)</span>
+                        ))}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

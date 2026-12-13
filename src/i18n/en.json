@@ -487,7 +487,7 @@
     "s6Title": "International transfers",
     "s6Body": "XportACar operates between the UAE and the EU, so personal data is necessarily transferred between these regions. Where transfers leave the EEA, we rely on appropriate safeguards (e.g. Standard Contractual Clauses) where required by the GDPR. The UAE Federal Personal Data Protection Law (PDPL) applies in parallel for UAE-based users.",
     "s7Title": "Data retention",
-    "s7Body": "We keep data only as long as needed:\n\n- Account: while active, plus up to 24 months after closure (unless longer is required by law).\n- KYC: typically 5 years after the last transaction, per anti-money-laundering rules.\n- Transactions and invoices: 7 years for tax/accounting.\n- Support communications: 24 months after the last contact.\n- Technical logs: up to 12 months.\n\nAfter these periods, data is deleted or anonymised.",
+    "s7Body": "We keep data only as long as needed:\n\n- Account: while active, plus up to 24 months after closure (unless longer is required by law).\n- KYC (identity documents and verification records): kept while your account is open and for 5 years after you delete it, stored privately and accessible only to XportACar administrators, then deleted automatically (anti-money-laundering rules).\n- Transactions and invoices: 7 years for tax/accounting.\n- Support communications: 24 months after the last contact.\n- Technical logs: up to 12 months.\n\nAfter these periods, data is deleted or anonymised.",
     "s8Title": "Your rights",
     "s8Body": "If you are in the EU/EEA you may:\n\n- access the personal data we hold about you;\n- correct inaccurate or incomplete data;\n- request deletion (subject to legal retention);\n- restrict or object to certain processing;\n- receive your data in a portable format;\n- withdraw consent where processing is based on consent.\n\nEmail contact@xportacar.com to exercise any of these. We respond within the GDPR's one-month window, extendable by two months for complex requests.",
     "s9Title": "Cookies and analytics",
@@ -589,7 +589,7 @@
   "deleteAccount": {
     "button": "Delete account",
     "title": "Delete account",
-    "warning": "This will permanently delete your account and all associated data.",
+    "warning": "This will permanently delete your account and your personal data, except the records the law requires us to keep (see below).",
     "loseIntro": "You will lose:",
     "loseBids": "Your watchlist and saved searches",
     "loseInspections": "Your inspection history",
@@ -600,7 +600,8 @@
     "deleting": "Deleting…",
     "cancel": "Cancel",
     "success": "Your account has been deleted.",
-    "failed": "Couldn't delete your account. Please try again."
+    "failed": "Couldn't delete your account. Please try again.",
+    "retained": "Invoices are kept in anonymised form. KYC documents and verification records are not deleted with your account: they are kept for 5 years after deletion, stored privately and accessible only to XportACar administrators, and then deleted automatically."
   },
   "listing": {
     "price": "Price",
@@ -758,7 +759,7 @@
     "s7Title": "How do I get my invoice?",
     "s7Body": "After you buy, choose your shipping option and extras. Your invoice is then finalised and emailed to you with the bank details and the invoice PDF. You can also open it at any time from My purchases.",
     "s8Title": "How do I delete my account?",
-    "s8Body": "On the website or in the app, open Profile, choose Delete account and type DELETE to confirm. Deletion is permanent: your profile, watchlist and saved searches are removed and you lose access to past invoices. Invoices are kept in anonymised form. You get a confirmation email.",
+    "s8Body": "On the website or in the app, open Profile, choose Delete account and type DELETE to confirm. Deletion is permanent: your profile, watchlist and saved searches are removed and you lose access to past invoices. Invoices are kept in anonymised form. KYC documents and verification records are not deleted with your account: they are kept for 5 years after deletion, stored privately and accessible only to XportACar administrators, and then deleted automatically. You get a confirmation email.",
     "s9Title": "How do I contact you?",
     "s9Body": "Email contact@xportacar.com. Include the vehicle or invoice reference if you have one."
   },

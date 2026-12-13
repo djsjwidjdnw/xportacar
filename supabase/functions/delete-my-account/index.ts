@@ -9,7 +9,9 @@
 //   3. Call the delete_my_account() RPC as the user (scrubs/deletes all their
 //      data, anonymizes invoices, deletes the profile row).
 //   4. Service role: delete the auth.users row (RPC can't).
-//   5. Send the localized "account deleted" email via the web internal route.
+//   5. Service role: remove the inspector ID photo (inspector-docs/<uid>/).
+//      KYC files are kept 5 years, admin-only (migration 041).
+//   6. Send the localized "account deleted" email via the web internal route.
 //
 // Deploy:  supabase functions deploy delete-my-account
 //   (keep verify_jwt ON — this MUST be authenticated)
@@ -73,7 +75,22 @@ Deno.serve(async (req) => {
     return json({ error: "auth_delete_failed", detail: authDelErr.message }, 500);
   }
 
-  // 3) Final confirmation email (best-effort — never fails the deletion).
+  // 3) The inspector's optional ID photo (inspector-docs/<uid>/) goes with the
+  //    account: it is not KYC and has no retention duty. KYC files are NOT
+  //    touched — they are kept for 5 years, admin-only (migration 041,
+  //    purge-kyc-retention). Best-effort: never fails the deletion.
+  try {
+    const { data: files } = await admin.storage.from("inspector-docs").list(user.id, { limit: 100 });
+    const keys = (files ?? []).filter((f) => f.name).map((f) => `${user.id}/${f.name}`);
+    if (keys.length) {
+      const { error: rmErr } = await admin.storage.from("inspector-docs").remove(keys);
+      if (rmErr) console.error("delete-my-account: inspector-docs cleanup failed", rmErr.message);
+    }
+  } catch (e) {
+    console.error("delete-my-account: inspector-docs cleanup threw", (e as Error)?.message);
+  }
+
+  // 4) Final confirmation email (best-effort — never fails the deletion).
   try {
     const SITE = (Deno.env.get("SITE_URL") ?? "https://xportacar.com").replace(/\/$/, "");
     const secret = Deno.env.get("CRON_SECRET") ?? "";
