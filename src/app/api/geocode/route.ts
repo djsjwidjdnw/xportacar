@@ -29,6 +29,19 @@ type NominatimAddress = {
   postcode?: string; country_code?: string;
 };
 
+// Street line in the local convention: house number first only in GB, IE, FR
+// and LU ("10 Downing Street"), street then number elsewhere ("Leopoldstraße 1").
+// When the result has no house number but the buyer typed one, keep it.
+const NUMBER_FIRST = new Set(["GB", "IE", "FR", "LU"]);
+function streetLine(a: { house_number?: string; road?: string; pedestrian?: string; country_code?: string }, typed: string): string {
+  const road = a.road ?? a.pedestrian ?? "";
+  const typedNumber = a.house_number ? "" : (typed.match(/(?:^|\s)(\d{1,4}[a-zA-Z]?(?:[-/]\d{1,4}[a-zA-Z]?)?)(?=\s|,|$)/)?.[1] ?? "");
+  const no = a.house_number ?? typedNumber;
+  if (!road) return no;
+  if (!no) return road;
+  return NUMBER_FIRST.has((a.country_code ?? "").toUpperCase()) ? `${no} ${road}` : `${road} ${no}`;
+}
+
 export async function GET(req: NextRequest) {
   // Auth gate — only signed-in buyers (filling out their own invoice) hit this.
   const supabase = await createClient();
@@ -69,7 +82,7 @@ export async function GET(req: NextRequest) {
     const raw: Array<{ lat: string; lon: string; display_name: string; address?: NominatimAddress }> = await res.json();
     const suggestions: GeocodeSuggestion[] = raw.map((r) => {
       const a = r.address ?? {};
-      const line1 = [a.house_number, a.road ?? a.pedestrian].filter(Boolean).join(" ");
+      const line1 = streetLine(a, q);
       const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.city_district ?? "";
       // line2 is the buyer's apartment/unit; the district (suburb) is not that,
       // so it is never prefilled.
