@@ -24,14 +24,13 @@ import {
 } from "@/components/buyer/AddressAutocomplete";
 import { ShippingOptions, type ShippingChoice } from "@/components/vehicle/ShippingOptions";
 import { describeMethod, PORT_FLAT_EUR, TUV_EUR } from "@/lib/shipping";
-import { serverShippingEur } from "@/lib/distance";
+import { serverShippingEur, PLATFORM_FEE_PCT } from "@/lib/distance";
 import { finalizeInvoiceShippingAction } from "@/app/(buyer)/auction/[id]/won/actions";
 import { toast } from "@/components/ui/toast";
 import { useCurrency } from "@/lib/currency";
 import { useLocale, useTranslations } from "@/i18n/provider";
 import { regionName } from "@/lib/utils";
 
-const PLATFORM_FEE_PCT = 0.029;
 const CONFIRM_WINDOW_HOURS = 36;
 const PAYMENT_WORKING_DAYS = 5;
 

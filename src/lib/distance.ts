@@ -8,6 +8,8 @@
 // country default; unknown country → OTHER_DEFAULT_KM). Kept as a plain lookup
 // so it works offline / in the RN bundle with no API call.
 
+/** Platform fee on the vehicle price (finalize_my_invoice() / buy_now: 2.9%). */
+export const PLATFORM_FEE_PCT = 0.029;
 export const PORT_FLAT_EUR = 4500;
 export const DOOR_PER_KM_EUR = 3.5;
 export const OTHER_DEFAULT_KM = 800;
