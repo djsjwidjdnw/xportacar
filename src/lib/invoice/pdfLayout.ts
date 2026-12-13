@@ -20,17 +20,18 @@ const TOP_Y = 660;       // first baseline (safely below the header)
 const BOTTOM_Y = 180;    // never draw below this (stay above the bank footer)
 const BLACK = rgb(0, 0, 0);
 
-// Strip non-WinAnsi chars Helvetica can't render; map common punctuation to ASCII
-// first (em dash -> hyphen, etc.) so nothing silently vanishes.
+// Keep what Helvetica's WinAnsi encoding can draw — ASCII and the Latin-1
+// letters (ä ö ü ß é à ç ñ …), so "Maximilianstraße" or "Köhler" print as
+// written — map common punctuation to ASCII first (em dash -> hyphen, etc.) and
+// drop anything else (Arabic, emoji) rather than fail the whole PDF.
 const ascii = (s: string) =>
   String(s ?? "")
-    .replace(/ü/g, "u").replace(/Ü/g, "U")
     .replace(/[‒-―]/g, "-")
     .replace(/·/g, "-")
     .replace(/[‘’‚′]/g, "'")
     .replace(/[“”„″]/g, '"')
     .replace(/…/g, "...")
-    .replace(/[^\x20-\x7E]/g, "");
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
 
 function eur(n: number): string {
   return "EUR " + Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -61,6 +62,8 @@ export interface InvoicePdfData {
   buyerName: string;
   buyerSubName?: string | null; // full name when company is the headline name
   buyerEmail?: string | null;
+  /** Door-to-door orders: the delivery address lines, printed beside BILL TO. */
+  deliverTo?: string[] | null;
   vehicleTitle?: string | null; // "{year} {make} {model} {trim}" — wraps
   vehicleVin?: string | null;
   vehicleMileage?: string | null; // "6,000 km"
@@ -113,11 +116,23 @@ export async function buildInvoicePdfBytes(data: InvoicePdfData, letterhead?: Ui
   }
   y -= 10;
 
-  // ── Bill To ─────────────────────────────────────────────────────────────────
+  // ── Bill To (and, for door-to-door, Deliver To beside it) ─────────────────
+  // Two columns when there is a delivery address, so the block adds no height
+  // and the rest of the body keeps its room above the bank footer.
+  const deliver = (data.deliverTo ?? []).map((l) => String(l ?? "").trim()).filter(Boolean);
+  const half = deliver.length ? (colW - 20) / 2 : colW;
+  const startY = y;
   text("BILL TO:", M, y, 10, bold); y -= 15;
-  for (const ln of wrap(data.buyerName || "-", font, 10, colW)) { text(ln, M, y, 10); y -= 13; }
-  if (data.buyerSubName) { for (const ln of wrap(data.buyerSubName, font, 10, colW)) { text(ln, M, y, 10); y -= 13; } }
-  if (data.buyerEmail) { for (const ln of wrap(data.buyerEmail, font, 10, colW)) { text(ln, M, y, 10); y -= 13; } }
+  for (const ln of wrap(data.buyerName || "-", font, 10, half)) { text(ln, M, y, 10); y -= 13; }
+  if (data.buyerSubName) { for (const ln of wrap(data.buyerSubName, font, 10, half)) { text(ln, M, y, 10); y -= 13; } }
+  if (data.buyerEmail) { for (const ln of wrap(data.buyerEmail, font, 10, half)) { text(ln, M, y, 10); y -= 13; } }
+  if (deliver.length) {
+    const x2 = M + half + 20;
+    let y2 = startY;
+    text("DELIVER TO:", x2, y2, 10, bold); y2 -= 15;
+    for (const line of deliver.slice(0, 5)) { for (const ln of wrap(line, font, 10, half)) { text(ln, x2, y2, 10); y2 -= 13; } }
+    y = Math.min(y, y2);
+  }
   y -= 12;
 
   // ── Vehicle ─────────────────────────────────────────────────────────────────
@@ -148,7 +163,7 @@ export async function buildInvoicePdfBytes(data: InvoicePdfData, letterhead?: Ui
   // ── Payment instructions ────────────────────────────────────────────────────
   text("PAYMENT INSTRUCTIONS:", M, y, 9, bold); y -= 14;
   const instructions = [
-    `Confirm payment within 36 hours of winning — by ${data.confirmByStr}.`,
+    `Confirm payment within 36 hours of your purchase — by ${data.confirmByStr}.`,
     `Complete the wire transfer within 5 working days of confirming — by ${data.payByStr}.`,
     `Use the bank account details below. Payment reference: ${data.number}.`,
   ];

@@ -80,6 +80,7 @@ export async function renderInvoicePdf(
     .select(`
       id, invoice_number, amount_eur, platform_fee_eur, total_eur, status, created_at, payment_confirmed_at,
       shipping_method, shipping_eur, shipping_distance_km, extras, extras_eur,
+      shipping_address, shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
       buyer:profiles!buyer_id ( full_name, company_name, country, email, phone, company_registration ),
       vehicle:vehicles!vehicle_id ( year, make, model, trim, vin, exterior_color, mileage_km )
     `)
@@ -121,6 +122,25 @@ export async function renderInvoicePdf(
   const buyerName = inv.buyer?.company_name ?? inv.buyer?.full_name ?? "—";
   const buyerSubName = inv.buyer?.full_name && inv.buyer?.company_name ? inv.buyer.full_name : null;
 
+  // Door-to-door: where the car is delivered (structured columns, else the
+  // older free-text address). Country printed in English, like the rest.
+  const deliverTo: string[] | null = inv.shipping_method === "door_to_door"
+    ? (() => {
+        const country = inv.shipping_country
+          ? (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(inv.shipping_country).toUpperCase()) ?? inv.shipping_country; } catch { return inv.shipping_country; } })()
+          : null;
+        const structured = [
+          inv.shipping_line1,
+          inv.shipping_line2,
+          [inv.shipping_postal_code, inv.shipping_city].filter(Boolean).join(" "),
+          country,
+        ].map((l: unknown) => String(l ?? "").trim()).filter(Boolean);
+        if (structured.length) return structured;
+        const legacy = String(inv.shipping_address ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        return legacy.length ? legacy : null;
+      })()
+    : null;
+
   const lineItems: InvoiceLineItem[] = [
     { label: "Vehicle price", amount: hammer },
     { label: "Platform fee (2.9%)", amount: fee },
@@ -138,6 +158,7 @@ export async function renderInvoicePdf(
     buyerName,
     buyerSubName,
     buyerEmail: inv.buyer?.email ?? null,
+    deliverTo,
     vehicleTitle: v ? `${v.year} ${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ""}` : null,
     vehicleVin: v?.vin ?? null,
     vehicleMileage: v?.mileage_km != null ? `${Number(v.mileage_km).toLocaleString("en-GB")} km` : null,
