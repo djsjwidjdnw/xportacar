@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendKycApprovedEmail, sendKycRejectedEmail } from "@/lib/email";
 import { LISTING_MS } from "@/lib/listing";
 import { requestMarketPrices } from "@/lib/market-prices";
+import { getAppSettings } from "@/lib/settings";
 import type { NotificationType, VehicleStatus } from "@/types";
 
 export interface AdminResult {
@@ -624,16 +625,35 @@ export async function setUserKycStatusAction(
 // Review workflow — pending_review → listed / changes_requested
 // =====================================================================
 
+// Fixed-price marketplace: buyers only see a vehicle with a live 7-day
+// listing (its auctions row), so "listed" alone left an approved car invisible
+// while the panel said "now live on the marketplace". In that mode the review
+// actions publish the listing too, at the vehicle's price.
+async function publishAfterApproval(vehicleId: string, priceEur: number | null | undefined): Promise<AdminResult> {
+  const { biddingEnabled } = await getAppSettings();
+  if (biddingEnabled) return { ok: true }; // auctions: "listed" vehicles are shown, the auction comes later
+  // Same price the Publish dialog starts with: buy-now, else the listed price, whole euros.
+  const price = Math.round(Number(priceEur));
+  if (!Number.isFinite(price) || price <= 0) {
+    return { ok: false, error: "Approved, but not on sale yet: set a price, then use Publish listing." };
+  }
+  const res = await publishListingAction({ vehicleId, priceEur: price });
+  return res.ok ? { ok: true } : { ok: false, error: res.error };
+}
+
 // Approve a pending_review vehicle and publish it to the marketplace.
 export async function approveAndListAction(vehicleId: string): Promise<AdminResult> {
   const { supabase, error: authErr } = await requireAdmin();
   if (authErr) return { ok: false, error: authErr };
-  const { error } = await supabase
-    .from("vehicles").update({ status: "listed", review_notes: null }).eq("id", vehicleId);
+  const { data: v, error } = await supabase
+    .from("vehicles").update({ status: "listed", review_notes: null }).eq("id", vehicleId)
+    .select("listed_price_eur, buy_now_price_eur").single();
   if (error) return { ok: false, error: error.message };
+  const row = v as { listed_price_eur: number | null; buy_now_price_eur: number | null } | null;
+  const published = await publishAfterApproval(vehicleId, row?.buy_now_price_eur ?? row?.listed_price_eur);
   revalidateAdmin(vehicleId);
   revalidatePath("/marketplace");
-  return { ok: true };
+  return published;
 }
 
 // Send a vehicle back to its inspector with feedback.
@@ -681,11 +701,14 @@ export async function updateListingAndListAction(vehicleId: string, edit: Listin
   if (edit.reserve_price_eur !== undefined) update.reserve_price_eur = edit.reserve_price_eur;
   if (edit.buy_now_price_eur !== undefined) update.buy_now_price_eur = edit.buy_now_price_eur;
   if (edit.description !== undefined) update.description = edit.description;
-  const { error } = await supabase.from("vehicles").update(update).eq("id", vehicleId);
+  const { data: v, error } = await supabase.from("vehicles").update(update).eq("id", vehicleId)
+    .select("listed_price_eur, buy_now_price_eur").single();
   if (error) return { ok: false, error: error.message };
+  const row = v as { listed_price_eur: number | null; buy_now_price_eur: number | null } | null;
+  const published = await publishAfterApproval(vehicleId, edit.buy_now_price_eur ?? row?.buy_now_price_eur ?? row?.listed_price_eur);
   revalidateAdmin(vehicleId);
   revalidatePath("/marketplace");
-  return { ok: true };
+  return published;
 }
 
 // =====================================================================
