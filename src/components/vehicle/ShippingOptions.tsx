@@ -25,8 +25,12 @@ import {
 
 export type { ShippingChoice };
 
-/** "€3.50" — the per-km rate is a EUR pricing rule, always shown with cents. */
-const PER_KM_LABEL = `€${DOOR_PER_KM_EUR.toFixed(2)}`;
+/** The per-km rate is a EUR pricing rule, shown in EUR with cents ("€3.50", "3,50 €"). */
+function perKmLabel(locale: string): string {
+  return new Intl.NumberFormat(locale === "en" ? "en-GB" : locale, {
+    style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(DOOR_PER_KM_EUR);
+}
 
 export function ShippingOptions({
   vehicleId,
@@ -58,6 +62,7 @@ export function ShippingOptions({
   useEffect(() => { let on = true; getShippingRates().then((r) => { if (on) setRates(r); }); return () => { on = false; }; }, []);
 
   const roro = useMemo(() => portRoutes(rates), [rates]);
+  const PER_KM_LABEL = perKmLabel(locale);
   const isDoor = choice.method.kind === "door";
   const shippingEur = getShippingPriceEur(choice);
   const total = (vehiclePriceEur ?? 0) + shippingEur;
@@ -214,18 +219,19 @@ function OptionRow({ active, onClick, icon, title, subtitle, priceLabel }: {
 }) {
   return (
     <button type="button" onClick={onClick} className={cn(
-      "flex w-full items-center gap-3 rounded-lg border bg-white px-4 py-3 text-start transition-colors",
+      "flex w-full flex-wrap items-center gap-3 rounded-lg border bg-white px-4 py-3 text-start transition-colors",
       active ? "border-brand-500 ring-1 ring-brand-200 bg-brand-50/40" : "border-grey-200 hover:border-grey-300",
     )}>
       <Radio active={active} />
       <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg text-brand-700", active ? "bg-brand-600 text-white" : "bg-brand-50 ring-1 ring-brand-100")}>
         {icon}
       </span>
-      <span className="min-w-0 flex-1">
+      {/* Text keeps at least 10rem; on narrow screens the price wraps under it. */}
+      <span className="min-w-0 flex-1 basis-40">
         <span className="block text-sm font-semibold text-grey-900">{title}</span>
         <span className="block text-[11px] text-grey-500">{subtitle}</span>
       </span>
-      <span className="shrink-0 text-end text-sm font-bold text-brand-700">{priceLabel}</span>
+      <span className="ms-auto shrink-0 text-end text-sm font-bold text-brand-700">{priceLabel}</span>
     </button>
   );
 }
