@@ -425,7 +425,8 @@
     "statLiveListings": "Aktive Angebote",
     "pipelineListed": "Angeboten",
     "navListings": "Angebote",
-    "navIntegrations": "Integrationen"
+    "navIntegrations": "Integrationen",
+    "newLast30Days": "neu in den letzten 30 Tagen"
   },
   "support": {
     "title": "Support",

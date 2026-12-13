@@ -9,7 +9,8 @@ export function StatCard({
 }: {
   label: string;
   value: string;
-  delta?: { value: string; positive: boolean };
+  /** `hint` is shown after the badge only when given (e.g. "new in the last 30 days"). */
+  delta?: { value: string; positive: boolean; hint?: string };
   iconName: IconName;
   accent?: "brand" | "success" | "warning" | "error";
 }) {
@@ -44,7 +45,7 @@ export function StatCard({
             {delta.positive ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
             {delta.value}
           </span>
-          <span className="text-grey-500">vs last 30 days</span>
+          {delta.hint && <span className="text-grey-500">{delta.hint}</span>}
         </div>
       )}
     </div>

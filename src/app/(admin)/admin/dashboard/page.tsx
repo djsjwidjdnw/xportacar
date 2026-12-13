@@ -167,7 +167,7 @@ export default async function AdminDashboardPage() {
         <StatCard label={t("statActiveVehicles")}   value={String(activeVehicles)}    iconName="car"        accent="brand" />
         <StatCard label={t(biddingEnabled ? "statLiveAuctions" : "statLiveListings")}     value={String(liveAuctions ?? 0)} iconName="gavel"      accent="warning" />
         <StatCard label={t("statMonthlyRevenue")}   value={formatEur(monthlyRevenue)} iconName="badge-euro" accent="success" />
-        <StatCard label={t("statRegisteredBuyers")} value={String(buyers ?? 0)}       iconName="users"      delta={{ value: `+${newBuyers30 ?? 0}`, positive: true }} accent="brand" />
+        <StatCard label={t("statRegisteredBuyers")} value={String(buyers ?? 0)}       iconName="users"      delta={{ value: `+${newBuyers30 ?? 0}`, positive: true, hint: t("newLast30Days") }} accent="brand" />
       </section>
 
       {/* Quick actions */}

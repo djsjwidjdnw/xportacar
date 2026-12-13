@@ -425,7 +425,8 @@
     "statLiveListings": "Annonces en ligne",
     "pipelineListed": "En vente",
     "navListings": "Annonces",
-    "navIntegrations": "Intégrations"
+    "navIntegrations": "Intégrations",
+    "newLast30Days": "nouveaux ces 30 derniers jours"
   },
   "support": {
     "title": "Assistance",

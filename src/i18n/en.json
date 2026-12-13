@@ -425,7 +425,8 @@
     "statLiveListings": "Live listings",
     "pipelineListed": "Listed",
     "navListings": "Listings",
-    "navIntegrations": "Integrations"
+    "navIntegrations": "Integrations",
+    "newLast30Days": "new in the last 30 days"
   },
   "support": {
     "title": "Support",
