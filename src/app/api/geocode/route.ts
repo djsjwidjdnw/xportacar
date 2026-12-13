@@ -56,9 +56,10 @@ export async function GET(req: NextRequest) {
     const controller = new AbortController();
     const t = setTimeout(() => controller.abort(), 4000);
     const res = await fetch(url, {
+      // No Accept-Language: Nominatim then answers with local names ("München",
+      // not "Munich"), which is what a delivery address should carry.
       headers: {
         "User-Agent": "XportACar/1.0 (contact@xportacar.com)",
-        "Accept-Language": "en",
       },
       signal: controller.signal,
     });
@@ -70,11 +71,12 @@ export async function GET(req: NextRequest) {
       const a = r.address ?? {};
       const line1 = [a.house_number, a.road ?? a.pedestrian].filter(Boolean).join(" ");
       const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.city_district ?? "";
-      const line2 = a.suburb ?? a.neighbourhood ?? "";
+      // line2 is the buyer's apartment/unit; the district (suburb) is not that,
+      // so it is never prefilled.
       return {
         label: r.display_name,
         line1,
-        line2: line2 && line2 !== city ? line2 : "",
+        line2: "",
         city,
         postalCode: a.postcode ?? "",
         country: (a.country_code ?? "").toUpperCase(),

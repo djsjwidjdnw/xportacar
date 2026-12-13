@@ -75,6 +75,9 @@ export function AddressAutocomplete({
   const [noResults, setNoResults] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipNext = useRef(false);
+  // Search only once the buyer types in the street field — a restored (saved)
+  // address must not fire a lookup and pop the suggestion list on page load.
+  const typed = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
 
   // Close suggestions on outside click.
@@ -90,6 +93,7 @@ export function AddressAutocomplete({
   // Requires a country first and filters the geocoder to THAT country.
   useEffect(() => {
     if (skipNext.current) { skipNext.current = false; return; }
+    if (!typed.current) return;
     const q = value.line1.trim();
     if (timer.current) clearTimeout(timer.current);
     setNoResults(false);
@@ -158,7 +162,7 @@ export function AddressAutocomplete({
         <div className="relative">
           <input
             value={value.line1}
-            onChange={(e) => setField({ line1: e.target.value })}
+            onChange={(e) => { typed.current = true; setField({ line1: e.target.value }); }}
             onFocus={() => suggestions.length > 0 && setOpen(true)}
             disabled={!hasCountry}
             placeholder={hasCountry ? t("streetPlaceholder") : t("countryFirst")}
