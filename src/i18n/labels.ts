@@ -25,3 +25,18 @@ export function damagePanelLabel(t: T, location: string | null | undefined): str
   const key = location.trim().toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, "");
   return lookup(t, `damagePanels.${key}`, location);
 }
+
+/**
+ * The Inspector app stores "<severity> damage on <panel>" when the inspector
+ * typed no description. It only repeats the panel and severity shown right
+ * next to it — in English — so it isn't shown. Typed descriptions are.
+ */
+export function isAutoDamageDescription(d: {
+  description?: string | null;
+  severity?: string | null;
+  location?: string | null;
+}): boolean {
+  const desc = (d.description ?? "").trim().toLowerCase();
+  if (!desc) return true;
+  return desc === `${(d.severity ?? "").trim().toLowerCase()} damage on ${(d.location ?? "").trim().toLowerCase()}`;
+}

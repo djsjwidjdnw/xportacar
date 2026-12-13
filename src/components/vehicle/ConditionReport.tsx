@@ -7,7 +7,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { useLocale, useTranslations } from "@/i18n/provider";
-import { damagePanelLabel } from "@/i18n/labels";
+import { damagePanelLabel, isAutoDamageDescription } from "@/i18n/labels";
 import { cn, intlLocale } from "@/lib/utils";
 import type { VehicleDamage } from "@/types";
 import { PaintThicknessReport, type PaintThicknessReading } from "@/components/vehicle/PaintThicknessReport";
@@ -86,10 +86,10 @@ export function ConditionReport({
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="font-medium text-grey-900">{d.location}</p>
+                  <p className="font-medium text-grey-900">{damagePanelLabel(tr, d.location)}</p>
                   <Badge className={cn("ring-1", sty.className)}>{t(sty.key)}</Badge>
                 </div>
-                <p className="mt-0.5 text-sm text-grey-600">{d.description}</p>
+                {!isAutoDamageDescription(d) && <p className="mt-0.5 text-sm text-grey-600">{d.description}</p>}
               </div>
             </li>
           );
@@ -197,7 +197,7 @@ export function ConditionReport({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={d.photo_url}
-                          alt={d.location}
+                          alt={damagePanelLabel(tr, d.location)}
                           loading="lazy"
                           className="size-20 shrink-0 rounded-lg object-cover ring-1 ring-grey-200"
                         />
@@ -208,10 +208,10 @@ export function ConditionReport({
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-grey-900">{d.location}</p>
+                          <p className="font-medium text-grey-900">{damagePanelLabel(tr, d.location)}</p>
                           <Badge className={cn("ring-1", sty.className)}>{t(sty.key)}</Badge>
                         </div>
-                        <p className="mt-0.5 text-sm text-grey-600">{d.description}</p>
+                        {!isAutoDamageDescription(d) && <p className="mt-0.5 text-sm text-grey-600">{d.description}</p>}
                       </div>
                     </li>
                   );
