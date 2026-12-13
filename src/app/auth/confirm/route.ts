@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { sanitizeNext } from "@/lib/listing-redirect";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -15,17 +16,12 @@ export const runtime = "nodejs";
 // On success the buyer is redirected to `next` (default /pending-verification),
 // already signed in (when the flow can establish a session in this browser).
 
-function safeNext(next: string | null): string {
-  // Normalise backslashes first: the WHATWG URL parser treats "\" as "/", so
-  // "/\evil.com" would resolve to a different origin (open redirect).
-  const n = (next ?? "").replace(/\\/g, "/");
-  if (!n.startsWith("/") || n.startsWith("//")) return "/pending-verification";
-  return n;
-}
-
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
-  const next = safeNext(url.searchParams.get("next"));
+  // Same-origin paths only. sanitizeNext resolves the value with the URL parser
+  // and compares origins, so "/\evil.com", "//evil.com" and "/<TAB>/evil.com"
+  // (the parser drops tabs/newlines, leaving "//evil.com") all fall back.
+  const next = sanitizeNext(url.searchParams.get("next"), "/pending-verification");
   const tokenHash = url.searchParams.get("token_hash");
   const type = (url.searchParams.get("type") ?? "signup") as EmailOtpType;
   const code = url.searchParams.get("code");
