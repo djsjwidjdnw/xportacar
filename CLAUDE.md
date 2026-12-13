@@ -322,11 +322,10 @@ grant select, insert, update, delete on public.<table> to service_role;
 - This sits alongside existing RLS, `REVOKE` and `ALTER DEFAULT PRIVILEGES` work, not
   instead of it — grants open the Data API door, RLS still decides which rows a role sees.
 - Start new migrations from `supabase/MIGRATION_TEMPLATE.sql`.
-- Audit (2026-10-07): all 27 tables created by migrations 001–028 rely on the old
-  automatic grant (none of those migrations grants table privileges). They work on the
-  live project today because its default ACL still grants anon/authenticated/service_role,
-  but a fresh database (preview branch, `db reset`) would deny them. See
-  `docs/MIGRATIONS.md` → "Grants audit".
+- Audit (2026-10-07): the 27 tables created by migrations 001–028 relied on the old
+  automatic grant. **Fixed 2026-12-13 by `036_grants_backfill.sql`** (explicit grants,
+  additive; verified by a fresh-database simulation). See `docs/MIGRATIONS.md` →
+  "Grants audit".
 
 ## Brand assets rule (standing, effective 2026-10-09)
 

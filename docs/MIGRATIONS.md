@@ -44,6 +44,8 @@ These three were the last applied to production:
 ## Applied 2026-12-13
 - **035** `035_inspector_least_privilege.sql` — inspectors were "staff": inspector signup is open and auto-approved (013), and `is_staff()` counts inspectors, so any self-registered inspector could read every profile, invoice, KYC row, seller contact, counter offer, inspector application and status event, edit any visible vehicle (prices, status), create/edit listings (`auctions`), shipping rates and valuations, approve KYC rows, read other inspectors' ID documents and upload anywhere in the public `vehicle-photos` bucket. Now: every "staff" policy is "admin" (`is_admin` = admin, superadmin), and inspectors get only what the Inspector app does — read/update a vehicle assigned to or created by them while it is before listing (`draft`, `inspection_scheduled`, `inspected`, `pending_review`, `changes_requested`), insert a vehicle as their own in one of those statuses, and write that car's photos, damages, paint readings and seller contact (`inspector_can_edit_vehicle()`), read the seller contact of their own cars (`inspector_owns_vehicle()`), upload to `vehicle-photos` only under `<photos|documents|other|damages>/<uid>/`. New helpers `is_inspector()`, `inspector_owns_vehicle()`, `inspector_can_edit_vehicle()` (SECURITY DEFINER, `search_path = ''`); `is_admin`/`is_staff` get `search_path = ''`. Also: saved shipping quotes readable by their buyer/admins only (were public), the open anon INSERT on `prelaunch_signups` dropped (the API route writes with the service role), and `vehicle-photos` accepts raster images + JSON only. Creates no table. Rehearsed in a rolled-back transaction with a negative control (50 checks: before = the live hole, e.g. an inspector saw 18 profiles, 1 invoice, 3 KYC rows and could change a live listing's price; after = all refused, every inspector-app write still works, buyer/admin/anon unchanged, `invoice_number_seq` untouched), applied, read back with the same 50 checks.
 
+- **036** `036_grants_backfill.sql` — explicit Data API grants for the 27 tables that 001–028 created without any (see "Grants audit" below). No-op on the live project; a fresh database now works. Rehearsed as a fresh-database simulation (45 checks, 42501 before → success after), applied, grants read back.
+
 ## Grants rule (from 30 Oct 2026)
 New tables in `public` are no longer auto-granted to the Data API. Every migration
 that creates a table carries its `grant` lines in the same file — start from
@@ -70,8 +72,19 @@ once the old automatic grant is gone:
 | 025 | prelaunch_signups, app_settings |
 | 028 | vehicle_sellers |
 
-27 of 27 live `public` tables. All have RLS enabled. Fixing them is a separate,
-deliberate migration (not done in the 2026-10-07 run).
+27 of 27 live `public` tables. All have RLS enabled.
+
+**Fixed 2026-12-13 by `036_grants_backfill.sql`** (additive, no REVOKE, no policy
+change; a no-op on the live project, which still holds the old default ACL). anon gets
+SELECT on the marketplace tables (vehicles, vehicle_photos, vehicle_damages,
+paint_thickness_readings, auctions, bids, shipping_rates, vehicle_valuations,
+platform_settings, app_settings) and on profiles (anonymous bid history embeds
+`bidder:profiles!bidder_id`; RLS returns no profile rows to anon); authenticated and
+service_role get SELECT, INSERT, UPDATE, DELETE on all 27; `invoice_number_seq` and
+`vincario_usage_log_id_seq` get USAGE for the roles that insert. Verified by simulating a
+fresh database in a rolled-back transaction (REVOKE ALL from the API roles on the 27
+tables, then 45 checks: every marketplace, buyer, inspector, admin and service-role path
+answered 42501 before 036 and succeeded after it).
 
 ## Applying a new migration
 Dashboard → SQL Editor → paste the file → Run. Or, with a Supabase PAT:
