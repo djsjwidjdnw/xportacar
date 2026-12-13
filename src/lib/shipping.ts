@@ -103,10 +103,17 @@ export function getShippingPriceEur(choice: ShippingChoice): number {
 
 type TFn = (key: string, values?: Record<string, string | number>) => string;
 
+/** A port's name in the UI language ("Antwerp" → "Antwerpen"); the stored English name for any other port. */
+export function portLabel(port: string, t: TFn): string {
+  const key = `port_${port.trim().toLowerCase().replace(/[^a-z]+/g, "_")}`;
+  const s = t(key);
+  return s === key || s.endsWith(`.${key}`) ? port : s;
+}
+
 /** Label for the chosen method, translated with the `shipping` namespace. */
 export function describeMethod(method: ShippingMethod, t: TFn): string {
   switch (method.kind) {
-    case "port": return t("methodPort", { port: method.port });
+    case "port": return t("methodPort", { port: portLabel(method.port, t) });
     case "door": return t("methodDoor");
   }
 }

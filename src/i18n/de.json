@@ -798,7 +798,13 @@
     "saving": "Wird gespeichert…",
     "quoteSaved": "Angebot gespeichert",
     "quoteFailed": "Angebot konnte nicht gespeichert werden",
-    "quoteSignIn": "Melden Sie sich an, um Angebote zu speichern."
+    "quoteSignIn": "Melden Sie sich an, um Angebote zu speichern.",
+    "port_hamburg": "Hamburg",
+    "port_rotterdam": "Rotterdam",
+    "port_bremerhaven": "Bremerhaven",
+    "port_antwerp": "Antwerpen",
+    "port_genoa": "Genua",
+    "port_barcelona": "Barcelona"
   },
   "address": {
     "country": "Land",

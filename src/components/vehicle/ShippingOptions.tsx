@@ -20,8 +20,7 @@ import { cn, regionName } from "@/lib/utils";
 import {
   getShippingRates, portRoutes, getShippingPriceEur, describeShipping,
   DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR, FALLBACK_RATES,
-  type ShippingChoice, type ShippingRate,
-} from "@/lib/shipping";
+  type ShippingChoice, type ShippingRate, portLabel } from "@/lib/shipping";
 
 export type { ShippingChoice };
 
@@ -85,7 +84,7 @@ export function ShippingOptions({
         carrier:     `RoRo · ${route.destination_port}`,
       });
       if (error) { toast.err(t("quoteFailed"), error.message); return; }
-      toast.ok(t("quoteSaved"), `${route.destination_port} · ${format(PORT_FLAT_EUR)}`);
+      toast.ok(t("quoteSaved"), `${portLabel(route.destination_port ?? "", t)} · ${format(PORT_FLAT_EUR)}`);
     });
   };
 
@@ -127,7 +126,7 @@ export function ShippingOptions({
                     <Radio active={active} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-grey-900">
-                        {p.destination_port}{country ? `, ${regionName(country, locale)}` : ""}
+                        {portLabel(p.destination_port ?? "", t)}{country ? `, ${regionName(country, locale)}` : ""}
                       </p>
                       <p className="text-[11px] text-grey-500">
                         {t("transitDays", { min: p.transit_days_min ?? "", max: p.transit_days_max ?? "" })}

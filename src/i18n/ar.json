@@ -798,7 +798,13 @@
     "saving": "جارٍ الحفظ…",
     "quoteSaved": "تم حفظ عرض السعر",
     "quoteFailed": "تعذّر حفظ عرض السعر",
-    "quoteSignIn": "سجّل الدخول لحفظ عروض الأسعار."
+    "quoteSignIn": "سجّل الدخول لحفظ عروض الأسعار.",
+    "port_hamburg": "هامبورغ",
+    "port_rotterdam": "روتردام",
+    "port_bremerhaven": "بريمرهافن",
+    "port_antwerp": "أنتويرب",
+    "port_genoa": "جنوة",
+    "port_barcelona": "برشلونة"
   },
   "address": {
     "country": "الدولة",
