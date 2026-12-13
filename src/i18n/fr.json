@@ -887,7 +887,10 @@
     "failedTitle": "Envoi impossible",
     "tryAgain": "Veuillez réessayer.",
     "submittedTitle": "Preuve de paiement envoyée",
-    "submittedBody": "Notre équipe va vérifier la réception. Vous disposez maintenant de 5 jours ouvrés pour effectuer le virement."
+    "submittedBody": "Notre équipe va vérifier la réception. Vous disposez maintenant de 5 jours ouvrés pour effectuer le virement.",
+    "errSignIn": "Connectez-vous pour envoyer une preuve de paiement.",
+    "errNotFound": "Facture introuvable.",
+    "errNotOpen": "Cette facture n'est plus ouverte — son paiement a déjà été confirmé."
   },
   "enums": {
     "fuel": {

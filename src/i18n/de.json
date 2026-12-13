@@ -887,7 +887,10 @@
     "failedTitle": "Senden fehlgeschlagen",
     "tryAgain": "Bitte versuchen Sie es erneut.",
     "submittedTitle": "Zahlungsnachweis gesendet",
-    "submittedBody": "Unser Team prüft den Eingang. Sie haben jetzt 5 Werktage für die Überweisung."
+    "submittedBody": "Unser Team prüft den Eingang. Sie haben jetzt 5 Werktage für die Überweisung.",
+    "errSignIn": "Melden Sie sich an, um einen Zahlungsnachweis einzureichen.",
+    "errNotFound": "Rechnung nicht gefunden.",
+    "errNotOpen": "Diese Rechnung ist nicht mehr offen – die Zahlung wurde bereits bestätigt."
   },
   "enums": {
     "fuel": {

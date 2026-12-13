@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { sendPaymentReceivedAdminEmail } from "@/lib/email";
 import { finalizeInvoiceAndEmail } from "@/lib/invoice/finalize";
+import { getTranslations } from "@/i18n/server";
 
 // Step 1 of the two-step win flow: the buyer confirms (within 36h of winning)
 // that they intend to pay. This starts the 5-working-day wire-transfer clock.
@@ -70,31 +71,37 @@ export async function submitPaymentProofAction(
   formData: FormData,
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
+  const t = await getTranslations("proof");
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Sign in to submit payment proof." };
+  if (!user) return { ok: false, error: t("errSignIn") };
 
   const invoiceId = String(formData.get("invoiceId") ?? "");
   const note = String(formData.get("note") ?? "").trim();
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
 
-  if (!invoiceId) return { ok: false, error: "Missing invoice." };
-  if (files.length === 0) return { ok: false, error: "Attach at least one file." };
-  if (files.length > PROOF_MAX_FILES) return { ok: false, error: `Attach at most ${PROOF_MAX_FILES} files.` };
+  if (!invoiceId) return { ok: false, error: t("errNotFound") };
+  if (files.length === 0) return { ok: false, error: t("attachBody") };
+  if (files.length > PROOF_MAX_FILES) return { ok: false, error: t("tooManyBody", { max: PROOF_MAX_FILES }) };
   for (const f of files) {
-    if (f.size > PROOF_MAX_BYTES) return { ok: false, error: `${f.name} is larger than 10MB.` };
+    if (f.size > PROOF_MAX_BYTES) return { ok: false, error: t("tooLargeBody", { name: f.name }) };
     if (!PROOF_ALLOWED_TYPES.has(f.type) && !PROOF_ALLOWED_EXT.test(f.name)) {
-      return { ok: false, error: `${f.name}: only PDF, PNG and JPG files are allowed.` };
+      return { ok: false, error: t("unsupportedBody", { name: f.name }) };
     }
   }
 
   const { data: invoice } = await supabase
     .from("invoices")
-    .select("id, buyer_id, auction_id, invoice_number, total_eur")
+    .select("id, buyer_id, auction_id, invoice_number, total_eur, status, payment_verified_at")
     .eq("id", invoiceId)
     .single();
   // deno-lint-ignore no-explicit-any
   const inv = invoice as any;
-  if (!inv || inv.buyer_id !== user.id) return { ok: false, error: "Invoice not found." };
+  if (!inv || inv.buyer_id !== user.id) return { ok: false, error: t("errNotFound") };
+  // Proofs are evidence for an open invoice: once the admin has verified the
+  // payment (or the invoice is closed) they must not be replaced. This action
+  // writes with the service role, so it enforces what migration 040 enforces
+  // for the app's RPC and the storage policies.
+  if (inv.status !== "pending" || inv.payment_verified_at) return { ok: false, error: t("errNotOpen") };
 
   const admin = createAdminClient();
   // Private "payment-proofs" bucket. We store the storage KEY (path), not a URL —
@@ -108,19 +115,23 @@ export async function submitPaymentProofAction(
     const { error: upErr } = await admin.storage
       .from("payment-proofs")
       .upload(key, buf, { contentType: proofContentType(f), upsert: false });
-    if (upErr) return { ok: false, error: `Upload failed: ${upErr.message}` };
+    if (upErr) return { ok: false, error: t("tryAgain") };
     proofs.push({ path: key, filename: f.name, uploaded_at: new Date().toISOString() });
   }
 
-  const { error: updErr } = await admin
+  const { data: updated, error: updErr } = await admin
     .from("invoices")
     .update({
       payment_proof_urls: proofs,
-      payment_proof_note: note || null,
+      payment_proof_note: note.slice(0, 2000) || null,
       payment_confirmed_at: new Date().toISOString(),
     })
-    .eq("id", invoiceId);
-  if (updErr) return { ok: false, error: updErr.message };
+    .eq("id", invoiceId)
+    .eq("status", "pending")
+    .is("payment_verified_at", null)
+    .select("id");
+  if (updErr) return { ok: false, error: t("tryAgain") };
+  if (!updated?.length) return { ok: false, error: t("errNotOpen") };
 
   // Notify all admins that proof was submitted (to verify receipt).
   const { data: profile } = await supabase

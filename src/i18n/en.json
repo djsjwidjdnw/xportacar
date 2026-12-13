@@ -887,7 +887,10 @@
     "failedTitle": "Couldn't submit",
     "tryAgain": "Please try again.",
     "submittedTitle": "Payment proof submitted",
-    "submittedBody": "Our team will verify receipt. You now have 5 working days to complete the wire transfer."
+    "submittedBody": "Our team will verify receipt. You now have 5 working days to complete the wire transfer.",
+    "errSignIn": "Sign in to submit payment proof.",
+    "errNotFound": "Invoice not found.",
+    "errNotOpen": "This invoice is no longer open — its payment has already been confirmed."
   },
   "enums": {
     "fuel": {

@@ -38,21 +38,22 @@ export default async function AdminInvoiceDetailPage({
   const inv = invoice as any;
 
   // Payment proofs live in the PRIVATE "payment-proofs" bucket — generate a
-  // 7-day signed URL per file (newer entries store { path }; older/mobile
-  // entries may store a plain { url }).
+  // 7-day signed URL per file. Only { path } entries become links: a { url }
+  // entry was written by the client (before migration 040 the app's RPC stored
+  // whatever it was sent), so it is shown as text, never as a clickable link.
   const adminStorage = createAdminClient();
   const rawProofs: { path?: string; url?: string; filename?: string; uploaded_at?: string }[] =
     Array.isArray(inv.payment_proof_urls) ? inv.payment_proof_urls : [];
   const proofLinks = await Promise.all(
     rawProofs.map(async (p) => {
-      let href: string | null = p.url ?? null;
+      let href: string | null = null;
       if (p.path) {
         const { data } = await adminStorage.storage
           .from("payment-proofs")
           .createSignedUrl(p.path, 60 * 60 * 24 * 7);
         href = data?.signedUrl ?? null;
       }
-      return { filename: p.filename ?? "Payment proof", href, uploaded_at: p.uploaded_at };
+      return { filename: p.filename ?? "Payment proof", href, external: !p.path && !!p.url, uploaded_at: p.uploaded_at };
     }),
   );
 
@@ -251,7 +252,7 @@ export default async function AdminInvoiceDetailPage({
                     {p.filename}
                   </a>
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-grey-500">{p.filename} (unavailable)</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-grey-500">{p.filename} {p.external ? "(external link — not opened)" : "(unavailable)"}</span>
                 )}
                 <span className="shrink-0 text-xs text-grey-500">
                   {p.uploaded_at ? new Date(p.uploaded_at).toLocaleDateString("en-GB") : ""}
