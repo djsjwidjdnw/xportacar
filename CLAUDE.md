@@ -361,6 +361,31 @@ grant select, insert, update, delete on public.<table> to service_role;
   still points at `C:\Users\chase\AuthKey_A29TQJT273.p8`, which was deleted on
   2026-10-07, so ReFit's `eas submit` needs a new key path.
 
+## Platform audit — December 2026 (13 Dec)
+
+Full log, with every finding, fix, commit and check: `docs/audit/AUDIT_2026-12.md`.
+What future work must know:
+- **Pricing lives in two places that must move together:** `src/lib/distance.ts`
+  (`PLATFORM_FEE_PCT` 2.9%, `PORT_FLAT_EUR` €4,500, `DOOR_PER_KM_EUR` €3.50, `TUV_EUR`
+  €3,570) and the SQL `finalize_my_invoice()` (032/038), which prices every invoice.
+  `shipping_rates` only supplies the RoRo port list and transit days (prices in that
+  table are ignored; /admin/settings shows prices read-only). No warehouse pickup or
+  container option exists.
+- **Migrations 035–040 applied** (inspector least privilege, grants backfill, seller
+  documents hidden, city spellings, profile self-service lock, payment-proof/KYC
+  integrity). `docs/MIGRATIONS.md` has each with its check grid.
+- **Inspector signup goes through the server** (`/api/auth/register-inspector` +
+  `/api/inspector/id-photo`, token-authorised); buyer signup through
+  `/api/auth/register`. Both store the signup language on the profile.
+- **Edge Functions:** `valuation-proxy` deleted (2026-12-13); `vin-decoder-proxy` answers
+  inspectors/admins only and caps paid Vincario lookups at `VINCARIO_DAILY_CAP` (default
+  20 per 24 h).
+- **Waiting for Chase:** `docs/audit/2026-12_DB_MAINTENANCE_FOR_CHASE.sql` (pg_net and
+  cron-history bloat behind the Nov–Dec timeouts); Terms §7/§8 and the App Store
+  description still offer warehouse pickup / container shipping; About page claims market
+  benchmarking while market prices are off; KYC retention (privacy policy says 5 years,
+  account deletion removes KYC rows).
+
 ## Market prices, UAE vs EU (built dormant 2026-10-15)
 
 - Every car page (web + buyer app) can show a "Market prices" card: UAE price from
