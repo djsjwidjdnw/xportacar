@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTranslations } from "@/i18n/provider";
 import { cn, initials } from "@/lib/utils";
+import { enumLabel } from "@/i18n/labels";
 import type { Profile } from "@/types";
 
 export function UserMenu({
@@ -23,6 +24,7 @@ export function UserMenu({
 }) {
   const t = useTranslations("nav");
   const tu = useTranslations("userMenu");
+  const troot = useTranslations();
   const [open, setOpen] = useState(false);
 
   // Close on Escape for keyboard users.
@@ -76,7 +78,7 @@ export function UserMenu({
               {profile.company_name ? (
                 <p className="truncate text-xs text-grey-500">{profile.company_name}</p>
               ) : (
-                <p className="truncate text-xs text-grey-500 capitalize">{profile.role}</p>
+                <p className="truncate text-xs text-grey-500">{enumLabel(troot, "role", profile.role)}</p>
               )}
             </div>
             <div className="my-1 h-px bg-grey-100" />
