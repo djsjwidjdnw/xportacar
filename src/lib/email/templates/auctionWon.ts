@@ -70,9 +70,10 @@ export function auctionWonEmail(args: {
   return buildEmail({
     subject: c.subject,
     heading: c.heading,
-    bodyHtml: `${c.body(eur(args.amountEur))}${invoiceLine}`,
+    bodyHtml: `${c.body(eur(args.amountEur, args.locale))}${invoiceLine}`,
     ctaUrl: `${SITE_URL}/auction/${args.auctionId}/won`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

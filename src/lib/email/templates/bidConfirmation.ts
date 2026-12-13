@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   eur,
@@ -54,13 +55,14 @@ export function bidConfirmationEmail(args: {
   locale?: EmailLocale;
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
-  const amount = eur(args.amountEur);
+  const amount = eur(args.amountEur, args.locale);
   return buildEmail({
     subject: c.subject(amount, args.vehicleTitle),
     heading: c.heading,
-    bodyHtml: c.bodyHtml(amount, escapeHtml(args.vehicleTitle)),
+    bodyHtml: c.bodyHtml(amount, ltr(escapeHtml(args.vehicleTitle))),
     ctaUrl: `${SITE_URL}/auction/${args.auctionId}`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

@@ -66,9 +66,10 @@ export function paymentReceivedAdminEmail(args: {
   return buildEmail({
     subject: c.subject(args.invoiceNumber),
     heading: c.heading,
-    bodyHtml: c.bodyHtml(buyer, inv, eur(args.amountEur)),
+    bodyHtml: c.bodyHtml(buyer, inv, eur(args.amountEur, args.locale)),
     ctaUrl: `${SITE_URL}/admin/invoices/${args.invoiceId}`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   eur,
@@ -71,10 +72,10 @@ export function watchlistMatchEmail(args: {
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
   const name = args.name?.trim();
-  const titleHtml = escapeHtml(args.vehicleTitle);
+  const titleHtml = ltr(escapeHtml(args.vehicleTitle));
   const bodyHtml =
     typeof args.priceEur === "number"
-      ? c.bodyHtmlWithPrice(titleHtml, eur(args.priceEur))
+      ? c.bodyHtmlWithPrice(titleHtml, eur(args.priceEur, args.locale))
       : c.bodyHtml(titleHtml);
   return buildEmail({
     subject: c.subject(args.vehicleTitle),
@@ -83,5 +84,6 @@ export function watchlistMatchEmail(args: {
     ctaUrl: `${SITE_URL}/vehicle/${args.vehicleId}`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

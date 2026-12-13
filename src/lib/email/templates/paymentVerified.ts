@@ -66,9 +66,10 @@ export function paymentVerifiedEmail(args: {
   return buildEmail({
     subject: c.subject(args.invoiceNumber),
     heading: name ? c.heading(name) : c.headingNoName,
-    bodyHtml: c.bodyHtml(eur(args.amountEur), inv),
+    bodyHtml: c.bodyHtml(eur(args.amountEur, args.locale), inv),
     ctaUrl: args.auctionId ? `${SITE_URL}/auction/${args.auctionId}/won` : `${SITE_URL}/dashboard`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

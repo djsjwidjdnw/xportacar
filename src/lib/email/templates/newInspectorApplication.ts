@@ -113,5 +113,6 @@ export function newInspectorApplicationEmail(args: {
     ctaUrl: `${SITE_URL}/admin/inspectors`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

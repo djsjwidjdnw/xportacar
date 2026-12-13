@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   eur,
@@ -71,10 +72,10 @@ export function auctionEndingSoonEmail(args: {
   locale?: EmailLocale;
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
-  const titleHtml = escapeHtml(args.vehicleTitle);
+  const titleHtml = ltr(escapeHtml(args.vehicleTitle));
   let bodyHtml =
     typeof args.currentBidEur === "number"
-      ? c.bodyHtmlWithBid(titleHtml, eur(args.currentBidEur))
+      ? c.bodyHtmlWithBid(titleHtml, eur(args.currentBidEur, args.locale))
       : c.bodyHtml(titleHtml);
   if (args.outbid) {
     bodyHtml += `<br/><br/><strong>${escapeHtml(c.outbidLine)}</strong>`;
@@ -86,5 +87,6 @@ export function auctionEndingSoonEmail(args: {
     ctaUrl: `${SITE_URL}/auction/${args.auctionId}`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

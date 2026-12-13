@@ -74,5 +74,6 @@ export function kycRejectedEmail(args: {
     ctaUrl: `${SITE_URL}/profile`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

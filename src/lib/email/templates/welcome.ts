@@ -61,5 +61,6 @@ export function welcomeEmail(args: { name: string; locale?: EmailLocale }): Emai
     ctaUrl: `${SITE_URL}/marketplace`,
     ctaLabel: c.ctaLabel,
     dir,
+    locale: args.locale,
   });
 }

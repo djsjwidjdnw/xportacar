@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   eur,
@@ -54,8 +55,8 @@ export function outbidEmail(args: {
   locale?: EmailLocale;
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
-  const titleHtml = escapeHtml(args.vehicleTitle);
-  const bidHtml = eur(args.newBidEur);
+  const titleHtml = ltr(escapeHtml(args.vehicleTitle));
+  const bidHtml = eur(args.newBidEur, args.locale);
   return buildEmail({
     subject: c.subject(args.vehicleTitle),
     heading: c.heading,
@@ -63,5 +64,6 @@ export function outbidEmail(args: {
     ctaUrl: `${SITE_URL}/auction/${args.auctionId}`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

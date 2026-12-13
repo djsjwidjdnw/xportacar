@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   pickLocale,
@@ -75,7 +76,7 @@ export function statusInTransitEmail(args: {
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
   const name = args.name?.trim();
-  const titleHtml = escapeHtml(args.vehicleTitle);
+  const titleHtml = ltr(escapeHtml(args.vehicleTitle));
   const destination = args.destination?.trim();
   let bodyHtml = destination
     ? c.bodyHtmlWithDestination(titleHtml, escapeHtml(destination))
@@ -91,5 +92,6 @@ export function statusInTransitEmail(args: {
     ctaUrl: `${SITE_URL}/dashboard`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

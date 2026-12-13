@@ -43,5 +43,6 @@ export function accountDeletedEmail(args: { dateStr: string; locale?: EmailLocal
     heading: c.heading,
     bodyHtml: c.body(escapeHtml(args.dateStr)),
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

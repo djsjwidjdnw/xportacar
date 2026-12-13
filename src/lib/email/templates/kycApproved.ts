@@ -56,5 +56,6 @@ export function kycApprovedEmail(args: { name: string; locale?: EmailLocale }): 
     ctaUrl: `${SITE_URL}/marketplace`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   eur,
@@ -69,9 +70,10 @@ export function purchaseConfirmedEmail(args: {
   return buildEmail({
     subject: c.subject(args.vehicleTitle),
     heading: c.heading,
-    bodyHtml: `${c.body(escapeHtml(args.vehicleTitle), eur(args.amountEur))}${c.nextStep}`,
+    bodyHtml: `${c.body(ltr(escapeHtml(args.vehicleTitle)), eur(args.amountEur, args.locale))}${c.nextStep}`,
     ctaUrl: `${SITE_URL}/auction/${args.auctionId}/won`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

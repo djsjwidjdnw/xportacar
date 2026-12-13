@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   pickLocale,
@@ -65,7 +66,7 @@ export function statusDeliveredEmail(args: {
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
   const name = args.name?.trim();
-  const titleHtml = escapeHtml(args.vehicleTitle);
+  const titleHtml = ltr(escapeHtml(args.vehicleTitle));
   const note = args.note?.trim();
   let bodyHtml = c.bodyHtml(titleHtml);
   if (note) {
@@ -78,5 +79,6 @@ export function statusDeliveredEmail(args: {
     ctaUrl: `${SITE_URL}/dashboard`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

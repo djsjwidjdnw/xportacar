@@ -149,6 +149,8 @@ export async function finalizeInvoiceAndEmail(
         feeEur,
         shippingEur,
         shippingLabel,
+        shippingMethod: f.shipping_method === "door_to_door" ? "door_to_door" : "standard",
+        distanceKm: shippingDistanceKm,
         shippingAddress: formattedAddress,
         pdfUrl,
         extras: extras.map((e) => ({ name: e.name, priceEur: Number(e.price_eur) || 0 })),

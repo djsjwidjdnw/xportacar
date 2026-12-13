@@ -1,4 +1,5 @@
 import {
+  ltr,
   buildEmail,
   escapeHtml,
   pickLocale,
@@ -63,7 +64,7 @@ export function vehicleListedEmail(args: {
 }): EmailContent {
   const c = pickLocale(COPY, args.locale);
   const seller = escapeHtml(args.sellerName || c.fallbackSeller);
-  const title = escapeHtml(args.vehicleTitle);
+  const title = ltr(escapeHtml(args.vehicleTitle));
   return buildEmail({
     subject: c.subject(args.vehicleTitle),
     heading: c.heading,
@@ -71,5 +72,6 @@ export function vehicleListedEmail(args: {
     ctaUrl: args.vehicleId ? `${SITE_URL}/vehicle/${args.vehicleId}` : `${SITE_URL}/marketplace`,
     ctaLabel: c.ctaLabel,
     dir: args.locale === "ar" ? "rtl" : "ltr",
+    locale: args.locale,
   });
 }

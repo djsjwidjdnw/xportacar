@@ -47,9 +47,25 @@ export function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Format an EUR amount for display, e.g. 95000 -> "€95,000". */
-export function eur(amount: number): string {
-  return `€${Number(amount || 0).toLocaleString("en-GB")}`;
+const INTL: Record<EmailLocale, string> = { en: "en-GB", de: "de-DE", fr: "fr-FR", ar: "ar-AE" };
+
+/** EUR amount in the recipient's format: en "€95,000", de "95.000 €", fr "95 000 €", ar "95,000 €". */
+export function eur(amount: number, locale?: EmailLocale): string {
+  const n = Number(amount || 0);
+  return new Intl.NumberFormat(INTL[locale ?? "en"], {
+    style: "currency", currency: "EUR",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2,
+  }).format(n);
+}
+
+/**
+ * Keep a Latin-script run (vehicle title, address line) in its own order
+ * inside Arabic text — without it "2021 Porsche Cayenne S" shows as
+ * "Porsche Cayenne S 2021" and "80539 München" as "München 80539".
+ * `<span dir="ltr">` is what Outlook/Word itself emits for such runs.
+ */
+export function ltr(html: string): string {
+  return `<span dir="ltr">${html}</span>`;
 }
 
 /** Strip HTML tags and decode the few entities escapeHtml/eur introduce. */
@@ -69,8 +85,14 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-/** The manage-preferences line shown in both the HTML footer and text body. */
-const MANAGE_LINE_TEXT = `You're receiving this transactional email because you have an XportACar account. Manage preferences: ${SITE_URL}/profile`;
+/** Footer copy (HTML footer + text body), per recipient language. */
+const FOOTER: Record<EmailLocale, { manage: string; tagline: string }> = {
+  en: { manage: "You're receiving this transactional email because you have an XportACar account. Manage preferences:", tagline: "© XportACar — UAE-to-EU vehicle marketplace." },
+  de: { manage: "Sie erhalten diese Service-E-Mail, weil Sie ein XportACar-Konto haben. Einstellungen verwalten:", tagline: "© XportACar — Fahrzeugmarktplatz VAE–EU." },
+  fr: { manage: "Vous recevez cet e-mail transactionnel car vous avez un compte XportACar. Gérer vos préférences :", tagline: "© XportACar — marketplace automobile Émirats–UE." },
+  ar: { manage: "تصلك هذه الرسالة لأن لديك حساباً في XportACar. إدارة التفضيلات:", tagline: "© XportACar — سوق المركبات من الإمارات إلى أوروبا." },
+};
+const localeOf = (locale?: EmailLocale, dir?: "ltr" | "rtl"): EmailLocale => locale ?? (dir === "rtl" ? "ar" : "en");
 
 /**
  * Build a plain-text body matching emailShell: heading, the body with tags
@@ -81,13 +103,16 @@ export function emailText(opts: {
   bodyHtml: string;
   ctaUrl?: string;
   ctaLabel?: string;
+  dir?: "ltr" | "rtl";
+  locale?: EmailLocale;
 }): string {
   const { heading, bodyHtml, ctaUrl, ctaLabel } = opts;
+  const f = FOOTER[localeOf(opts.locale, opts.dir)];
   const parts: string[] = [heading, "", stripHtml(bodyHtml)];
   if (ctaUrl) {
     parts.push("", `${ctaLabel ?? "Open XportACar"}: ${ctaUrl}`);
   }
-  parts.push("", "—", MANAGE_LINE_TEXT, "© XportACar — UAE-to-EU vehicle marketplace.");
+  parts.push("", "—", `${f.manage} ${SITE_URL}/profile`, f.tagline);
   return parts.join("\n");
 }
 
@@ -101,11 +126,14 @@ export function emailShell(opts: {
   ctaUrl?: string;
   ctaLabel?: string;
   dir?: "ltr" | "rtl";
+  locale?: EmailLocale;
 }): string {
   const { heading, bodyHtml, ctaUrl, ctaLabel, dir = "ltr" } = opts;
   const align = dir === "rtl" ? "right" : "left";
+  const lang = localeOf(opts.locale, dir);
+  const f = FOOTER[lang];
   return `<!doctype html>
-<html dir="${dir}" lang="${dir === "rtl" ? "ar" : "en"}"><body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9fafb;padding:24px;" dir="${dir}">
+<html dir="${dir}" lang="${lang}"><body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9fafb;padding:24px;" dir="${dir}">
   <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #eaecf0;overflow:hidden;text-align:${align};">
     <div style="background:#1570EF;color:#fff;padding:24px;">
       <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.01em;">XportACar</h1>
@@ -120,8 +148,8 @@ export function emailShell(opts: {
       }
     </div>
     <div style="border-top:1px solid #eaecf0;padding:16px 24px;font-size:11px;color:#98a2b3;">
-      You're receiving this transactional email because you have an XportACar account. Manage preferences: <a href="${SITE_URL}/profile" style="color:#1570EF;text-decoration:underline;">${SITE_URL}/profile</a><br/>
-      © XportACar — UAE-to-EU vehicle marketplace.
+      ${escapeHtml(f.manage)} <a href="${SITE_URL}/profile" style="color:#1570EF;text-decoration:underline;">${SITE_URL}/profile</a><br/>
+      ${escapeHtml(f.tagline)}
     </div>
   </div>
 </body></html>`;
@@ -138,6 +166,7 @@ export function buildEmail(opts: {
   ctaUrl?: string;
   ctaLabel?: string;
   dir?: "ltr" | "rtl";
+  locale?: EmailLocale;
 }): EmailContent {
   return {
     subject: opts.subject,
