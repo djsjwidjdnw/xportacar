@@ -11,7 +11,7 @@
 // PDF, the email and the database show the same figures, including after a
 // reload. A paid or cancelled invoice can no longer be changed.
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Clock, Download, Eye, Mail, MapPin, Receipt } from "lucide-react";
 
@@ -61,6 +61,8 @@ function addWorkingDays(from: Date, n: number): Date {
 
 const isTuvExtra = (name: string) => /t[üu]v|german registration/i.test(name);
 
+
+const noopSubscribe = () => () => {};
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
@@ -93,6 +95,10 @@ export function WonInvoice({
   const [address, setAddress] = useState<DeliveryAddress>(stored?.address ?? EMPTY_DELIVERY_ADDRESS);
   const [savingOrder, startSave] = useTransition();
   const [now, setNow] = useState(() => new Date());
+  // Deadlines and countdowns depend on the clock and the browser's time zone,
+  // so they are rendered on the client only: false on the server and during
+  // hydration, true right after (no hydration mismatch, no UTC day shown).
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   useEffect(() => {
     const i = setInterval(() => setNow(new Date()), 30_000);
@@ -110,11 +116,12 @@ export function WonInvoice({
     () => addWorkingDays(confirmedAtIso ? new Date(confirmedAtIso) : new Date(), PAYMENT_WORKING_DAYS),
     [confirmedAtIso],
   );
-  const confirmExpired = !confirmed && confirmDeadline.getTime() <= now.getTime();
+  const confirmExpired = hydrated && !confirmed && confirmDeadline.getTime() <= now.getTime();
 
   const formatDeadline = (d: Date) =>
-    d.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    hydrated ? d.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "\u00a0";
   const formatRemaining = (deadline: Date) => {
+    if (!hydrated) return "\u00a0";
     const ms = deadline.getTime() - now.getTime();
     if (ms <= 0) return t("windowExpired");
     const totalHours = Math.floor(ms / 3600_000);
