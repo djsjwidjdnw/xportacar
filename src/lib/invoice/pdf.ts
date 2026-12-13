@@ -45,10 +45,12 @@ async function getLetterheadBytes(): Promise<Uint8Array | null> {
   return null;
 }
 
+// Every amount on the PDF is the one the database stored (finalize_my_invoice()
+// prices shipping and extras server-side). Nothing from the request URL is ever
+// printed: the route used to accept ?shippingEur=&tuvEur=&shipping= for an
+// unconfirmed invoice, which let anyone holding the link print an official
+// invoice with any total, negative shipping included.
 export interface InvoicePdfOverrides {
-  shippingLabel?: string;
-  shippingEur?: number;
-  tuvEur?: number;
   /** Use the service-role client (bypasses RLS). Only set this once the caller
    *  has independently authorized access to THIS invoice — e.g. a valid signed
    *  token, or an already-verified invoice owner. */
@@ -90,25 +92,25 @@ export async function renderInvoicePdf(
   // deno-lint-ignore no-explicit-any
   const inv = invoice as any;
 
-  // ─── Pricing resolution (display) — mirrors the server-authoritative finalize ───
-  const persistedShipping = inv.shipping_eur != null ? Number(inv.shipping_eur) : null;
-  const persistedExtras: { name: string; price_eur: number }[] = Array.isArray(inv.extras) ? inv.extras : [];
-  const shippingEur = persistedShipping ?? (Number(overrides.shippingEur ?? 0) || 0);
+  // ─── Pricing: exactly what the database stored ───
+  // Until the buyer confirms the order there is no shipping method, so the
+  // shipping line reads "TBC" and the total is what the invoice holds so far
+  // (vehicle + fee) — the same total_eur the dashboard, admin and email use.
+  const shippingConfirmed = inv.shipping_method === "standard" || inv.shipping_method === "door_to_door";
+  const shippingEur = shippingConfirmed && inv.shipping_eur != null ? Number(inv.shipping_eur) : null;
   const shippingLabel = inv.shipping_method === "door_to_door"
     ? `Door-to-Door Delivery${inv.shipping_distance_km != null ? ` (${inv.shipping_distance_km} km)` : ""}`
     : inv.shipping_method === "standard"
       ? "Standard Port Shipping"
-      : (overrides.shippingLabel ?? "Shipping");
-  const extrasList = persistedExtras.length > 0
-    ? persistedExtras
-    : (Number(overrides.tuvEur ?? 0) > 0 ? [{ name: "German Registration (TUV)", price_eur: Number(overrides.tuvEur) }] : []);
+      : "Shipping (choose and confirm on your order page)";
+  const extrasList: { name: string; price_eur: number }[] = Array.isArray(inv.extras) ? inv.extras : [];
   const extrasEur = extrasList.reduce((s, e) => s + (Number(e.price_eur) || 0), 0);
 
   const hammer = Number(inv.amount_eur) || 0;
   const fee = Number(inv.platform_fee_eur) || Math.round(hammer * 0.029 * 100) / 100;
-  const total = inv.total_eur != null && persistedShipping != null
+  const total = inv.total_eur != null
     ? Number(inv.total_eur)
-    : hammer + fee + shippingEur + extrasEur;
+    : hammer + fee + (shippingEur ?? 0) + extrasEur;
 
   const created = inv.created_at ? new Date(inv.created_at) : new Date();
   const confirmDeadline = new Date(created.getTime() + 36 * 3600_000);

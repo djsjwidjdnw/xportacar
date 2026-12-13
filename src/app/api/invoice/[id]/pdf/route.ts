@@ -1,5 +1,6 @@
 // Downloadable PDF invoice, rendered by the shared renderInvoicePdf().
-// GET /api/invoice/:id/pdf?token=&shipping=&shippingEur=&tuvEur=&download=1
+// GET /api/invoice/:id/pdf?token=&download=1
+// Every amount comes from the stored invoice — no price is read from the URL.
 //
 // Access: a valid signed ?token= grants public access (mobile Safari / email
 // recipients have no session cookie). Otherwise it falls back to session auth,
@@ -32,9 +33,6 @@ export async function GET(
     // Token-authed requests have no session, so read via the service-role client
     // (the token already proved authorization for this invoice).
     useAdminClient: tokenOk,
-    shippingLabel: sp.get("shipping") ?? undefined,
-    shippingEur: sp.get("shippingEur") != null ? Number(sp.get("shippingEur")) : undefined,
-    tuvEur: sp.get("tuvEur") != null ? Number(sp.get("tuvEur")) : undefined,
   });
   if (!result) return new Response("Not found", { status: 404 });
 

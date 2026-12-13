@@ -48,7 +48,8 @@ function wrap(s: string, font: PDFFont, size: number, maxW: number): string[] {
   return lines;
 }
 
-export interface InvoiceLineItem { label: string; amount: number }
+/** `amount: null` = not chosen yet (e.g. shipping before the order is confirmed): printed as "TBC". */
+export interface InvoiceLineItem { label: string; amount: number | null }
 
 export interface InvoicePdfData {
   number: string;
@@ -134,7 +135,7 @@ export async function buildInvoicePdfBytes(data: InvoicePdfData, letterhead?: Ui
   rule(y); y -= 15;
   for (const it of data.lineItems) {
     text(it.label, M, y, 10);
-    right(eur(it.amount), W - M, y, 10);
+    right(it.amount == null ? "TBC" : eur(it.amount), W - M, y, 10);
     y -= 15;
   }
   y += 2;

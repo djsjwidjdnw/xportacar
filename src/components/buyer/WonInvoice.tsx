@@ -153,14 +153,8 @@ export function WonInvoice({
     });
   };
 
-  const pdfPath = invoiceId
-    ? `/api/invoice/${invoiceId}/pdf?` +
-      new URLSearchParams({
-        shipping: isDoor ? `Door-to-Door (${distanceKm ?? 0} km)` : describeMethod(shipping.method),
-        shippingEur: String(methodEur),
-        tuvEur: String(tuvEur),
-      }).toString()
-    : null;
+  // The PDF prints the stored invoice only (no prices in the URL).
+  const pdfPath = invoiceId ? `/api/invoice/${invoiceId}/pdf` : null;
   const pdfHref = pdfPath;
 
   // Absolute link to the PDF for the "Share via Email" mailto body. Prefer the
@@ -331,7 +325,7 @@ export function WonInvoice({
               View PDF
             </a>
             <a
-              href={`${pdfHref}&download=1`}
+              href={`${pdfHref}?download=1`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-2 rounded-lg border border-grey-200 px-4 text-sm font-semibold text-grey-800 hover:bg-grey-50"
