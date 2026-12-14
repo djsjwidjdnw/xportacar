@@ -101,7 +101,7 @@ export function ListingCard({
                 {title}{vehicle.trim ? ` ${vehicle.trim}` : ""}
               </h3>
               <p className="mt-0.5 truncate text-xs text-grey-500">
-                {vehicle.exterior_color} · {vehicle.interior_color}
+                {[vehicle.exterior_color?.trim(), vehicle.interior_color?.trim()].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="text-right">
