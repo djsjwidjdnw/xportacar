@@ -49,7 +49,8 @@ export function NotificationBell({
 }) {
   const tb = useTranslations("bell");
   const tr = useTranslations();
-  const intl = intlLocale(useLocale());
+  const locale = useLocale();
+  const intl = intlLocale(locale);
   const [rows, setRows] = useState<Notification[]>(initialNotifications);
   const [, startTransition] = useTransition();
 
@@ -148,7 +149,7 @@ export function NotificationBell({
           <ul className="max-h-[420px] divide-y divide-grey-100 overflow-y-auto">
             {rows.map((n) => {
               const Icon = ICONS[n.type] ?? Bell;
-              const text = localizeNotification(n, tr);
+              const text = localizeNotification(n, tr, locale);
               const dest = notificationLink(n);
               return (
                 <li key={n.id} className={cn(

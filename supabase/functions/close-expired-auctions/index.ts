@@ -34,12 +34,13 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// "You won" in-app notification in the winner's language (profiles.language).
+// "You won" in-app notification in the winner's language (profiles.language):
+// the same text as the web's notif.wonAuction* keys (src/i18n/*.json).
 const AUCTION_WON: Record<string, { title: string; body: string }> = {
   en: { title: "You won the auction!", body: "Your winning bid was accepted. Review your invoice and complete payment." },
   de: { title: "Sie haben die Auktion gewonnen!", body: "Ihr Höchstgebot wurde angenommen. Prüfen Sie Ihre Rechnung und schließen Sie die Zahlung ab." },
-  fr: { title: "Vous avez remporté l’enchère !", body: "Votre enchère gagnante a été acceptée. Consultez votre facture et finalisez le paiement." },
-  ar: { title: "لقد فزت بالمزاد!", body: "تم قبول مزايدتك الفائزة. راجع فاتورتك وأكمل الدفع." },
+  fr: { title: "Vous avez remporté l'enchère !", body: "Votre offre gagnante a été acceptée. Consultez votre facture et finalisez le paiement." },
+  ar: { title: "لقد فزت بالمزاد!", body: "تم قبول عرضك الفائز. راجع فاتورتك وأكمل الدفع." },
 };
 
 Deno.serve(async (req) => {

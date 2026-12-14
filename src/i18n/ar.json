@@ -1077,6 +1077,8 @@
     "kycVerifiedBody": "مرحباً بك — يمكنك الآن شراء المركبات من السوق.",
     "kycRejectedTitle": "تم رفض التحقق",
     "kycRejectedBody": "رفض فريق الامتثال المستندات المقدّمة. يرجى إعادة تحميل مستندات واضحة.",
+    "kycRejectedReasonTitle": "تم رفض التحقق",
+    "kycRejectedReasonBody": "تم رفض التحقق من حسابك. السبب: {reason}",
     "kycPendingTitle": "التحقق قيد المراجعة",
     "kycPendingBody": "أُعيد حسابك إلى حالة المراجعة.",
     "outbidTitle": "تم تجاوز عرضك",

@@ -1,25 +1,33 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { createTranslator } from "@/i18n";
 import { kycReasonText } from "@/lib/kyc-reasons";
 
 // In-app notifications for buyers and inspectors, written in the recipient's
 // language (profiles.language) — they used to be stored in English for
-// everyone (Chase, 2026-12-14). Admin-facing notifications (payment proof
-// submitted, vehicle ready for listing) stay English, like the admin panel.
-// The language is fixed when the notification is created, as for the e-mails.
+// everyone (Chase, 2026-12-14). The language is fixed when the notification
+// is created, as for the e-mails; push notifications carry the same text.
+//
+// Buyer texts come from the web's translation files (notif.* keys): the same
+// keys lib/notification-text uses to translate older English rows at display
+// time, so one event reads the same everywhere. Inspector texts live below
+// (inspectors have no web notification screen). Admin-facing notifications
+// (payment proof submitted, vehicle ready for listing) stay English, like the
+// admin panel.
 
 export type NotifLocale = "en" | "de" | "fr" | "ar";
 type Params = { vehicle?: string; note?: string; reason?: string; amount?: string };
-type Msg = { title: string; body: (p: Params) => string };
 
-export type NotificationKey =
-  | "vehicleAssigned" | "inspectionAssigned" | "changesRequested"
+type InspectorKey = "vehicleAssigned" | "inspectionAssigned" | "changesRequested";
+type BuyerKey =
   | "kycVerified" | "kycRejected" | "kycPending"
   | "purchaseConfirmed" | "buyNowWon" | "auctionWon" | "outbid"
   | "counterAccepted" | "counterDeclined";
+export type NotificationKey = InspectorKey | BuyerKey;
 
-const COPY: Record<NotificationKey, Record<NotifLocale, Msg>> = {
+type Msg = { title: string; body: (p: Params) => string };
+const INSPECTOR: Record<InspectorKey, Record<NotifLocale, Msg>> = {
   vehicleAssigned: {
     en: { title: "New vehicle assigned", body: (p) => (p.vehicle ? `New vehicle assigned: ${p.vehicle}` : "A vehicle has been assigned to you for inspection.") },
     de: { title: "Neues Fahrzeug zugewiesen", body: (p) => (p.vehicle ? `Neues Fahrzeug zugewiesen: ${p.vehicle}` : "Ihnen wurde ein Fahrzeug zur Prüfung zugewiesen.") },
@@ -38,60 +46,19 @@ const COPY: Record<NotificationKey, Record<NotifLocale, Msg>> = {
     fr: { title: "Modifications demandées", body: (p) => (p.vehicle ? `Modifications demandées pour ${p.vehicle} : ${p.note ?? ""}` : (p.note ?? "")) },
     ar: { title: "مطلوب تعديلات", body: (p) => (p.vehicle ? `مطلوب تعديلات على ${p.vehicle}: ${p.note ?? ""}` : (p.note ?? "")) },
   },
-  kycVerified: {
-    en: { title: "Account verified", body: () => "Your account is verified — you can now buy vehicles on XportACar." },
-    de: { title: "Konto verifiziert", body: () => "Ihr Konto ist verifiziert – Sie können jetzt Fahrzeuge auf XportACar kaufen." },
-    fr: { title: "Compte vérifié", body: () => "Votre compte est vérifié — vous pouvez maintenant acheter des véhicules sur XportACar." },
-    ar: { title: "تم التحقق من الحساب", body: () => "تم التحقق من حسابك — يمكنك الآن شراء المركبات على XportACar." },
-  },
-  kycRejected: {
-    en: { title: "Verification needs attention", body: (p) => (p.reason ? `Your verification was declined. Reason: ${p.reason}` : "Your verification was declined. Please re-upload clear documents.") },
-    de: { title: "Verifizierung erfordert Aufmerksamkeit", body: (p) => (p.reason ? `Ihre Verifizierung wurde abgelehnt. Grund: ${p.reason}` : "Ihre Verifizierung wurde abgelehnt. Bitte laden Sie gut lesbare Dokumente erneut hoch.") },
-    fr: { title: "Vérification à revoir", body: (p) => (p.reason ? `Votre vérification a été refusée. Motif : ${p.reason}` : "Votre vérification a été refusée. Veuillez téléverser à nouveau des documents lisibles.") },
-    ar: { title: "التحقق يحتاج إلى انتباه", body: (p) => (p.reason ? `تم رفض التحقق من حسابك. السبب: ${p.reason}` : "تم رفض التحقق من حسابك. يرجى إعادة رفع مستندات واضحة.") },
-  },
-  kycPending: {
-    en: { title: "KYC review pending", body: () => "Your account has been moved back to pending review." },
-    de: { title: "KYC-Prüfung ausstehend", body: () => "Ihr Konto wurde wieder auf „Prüfung ausstehend“ gesetzt." },
-    fr: { title: "Vérification KYC en attente", body: () => "Votre compte est de nouveau en attente de vérification." },
-    ar: { title: "مراجعة التحقق قيد الانتظار", body: () => "تمت إعادة حسابك إلى حالة انتظار المراجعة." },
-  },
-  purchaseConfirmed: {
-    en: { title: "Purchase confirmed", body: (p) => `${p.vehicle ? `${p.vehicle} is yours. ` : ""}Choose shipping and confirm your order to receive your invoice.` },
-    de: { title: "Kauf bestätigt", body: (p) => `${p.vehicle ? `${p.vehicle} gehört Ihnen. ` : ""}Wählen Sie den Versand und bestätigen Sie Ihre Bestellung, um Ihre Rechnung zu erhalten.` },
-    fr: { title: "Achat confirmé", body: (p) => `${p.vehicle ? `${p.vehicle} est à vous. ` : ""}Choisissez la livraison et confirmez votre commande pour recevoir votre facture.` },
-    ar: { title: "تم تأكيد الشراء", body: (p) => `${p.vehicle ? `أصبحت ${p.vehicle} لك. ` : ""}اختر الشحن وأكّد طلبك لتصلك الفاتورة.` },
-  },
-  buyNowWon: {
-    en: { title: "You won this auction!", body: () => "Your Buy-Now purchase has been recorded. Our team will be in touch about shipping." },
-    de: { title: "Sie haben diese Auktion gewonnen!", body: () => "Ihr Sofortkauf wurde erfasst. Unser Team meldet sich wegen des Versands." },
-    fr: { title: "Vous avez remporté cette enchère !", body: () => "Votre achat immédiat a été enregistré. Notre équipe vous contactera pour la livraison." },
-    ar: { title: "لقد فزت بهذا المزاد!", body: () => "تم تسجيل شرائك الفوري. سيتواصل فريقنا معك بشأن الشحن." },
-  },
-  auctionWon: {
-    en: { title: "You won this auction!", body: () => "Your winning bid has been recorded. View your invoice and payment details." },
-    de: { title: "Sie haben diese Auktion gewonnen!", body: () => "Ihr Höchstgebot wurde erfasst. Rechnung und Zahlungsdetails finden Sie bei Ihrer Bestellung." },
-    fr: { title: "Vous avez remporté cette enchère !", body: () => "Votre enchère gagnante a été enregistrée. Consultez votre facture et les détails de paiement." },
-    ar: { title: "لقد فزت بهذا المزاد!", body: () => "تم تسجيل مزايدتك الفائزة. اطّلع على فاتورتك وتفاصيل الدفع." },
-  },
-  outbid: {
-    en: { title: "You have been outbid", body: (p) => (p.vehicle ? `${p.vehicle} — new top bid ${p.amount}` : `New top bid ${p.amount}`) },
-    de: { title: "Sie wurden überboten", body: (p) => (p.vehicle ? `${p.vehicle} — neues Höchstgebot ${p.amount}` : `Neues Höchstgebot ${p.amount}`) },
-    fr: { title: "Vous avez été surenchéri", body: (p) => (p.vehicle ? `${p.vehicle} — nouvelle meilleure offre ${p.amount}` : `Nouvelle meilleure offre ${p.amount}`) },
-    ar: { title: "تمت المزايدة عليك", body: (p) => (p.vehicle ? `${p.vehicle} — أعلى مزايدة جديدة ${p.amount}` : `أعلى مزايدة جديدة ${p.amount}`) },
-  },
-  counterAccepted: {
-    en: { title: "Counter-offer accepted", body: (p) => `Your offer of ${p.amount} was accepted. The auction has been closed.` },
-    de: { title: "Gegenangebot angenommen", body: (p) => `Ihr Angebot über ${p.amount} wurde angenommen. Die Auktion ist geschlossen.` },
-    fr: { title: "Contre-offre acceptée", body: (p) => `Votre offre de ${p.amount} a été acceptée. L’enchère est close.` },
-    ar: { title: "تم قبول العرض المقابل", body: (p) => `تم قبول عرضك بقيمة ${p.amount}. تم إغلاق المزاد.` },
-  },
-  counterDeclined: {
-    en: { title: "Counter-offer declined", body: (p) => `Your counter-offer of ${p.amount} was not accepted. Continue bidding in the auction.` },
-    de: { title: "Gegenangebot abgelehnt", body: (p) => `Ihr Gegenangebot über ${p.amount} wurde nicht angenommen. Bieten Sie in der Auktion weiter.` },
-    fr: { title: "Contre-offre refusée", body: (p) => `Votre contre-offre de ${p.amount} n’a pas été acceptée. Continuez à enchérir.` },
-    ar: { title: "تم رفض العرض المقابل", body: (p) => `لم يتم قبول عرضك المقابل بقيمة ${p.amount}. تابع المزايدة في المزاد.` },
-  },
+};
+
+// Buyer key → notif.* key prefix in src/i18n/*.json.
+const BUYER_PREFIX: Record<BuyerKey, string> = {
+  kycVerified: "kycVerified",
+  kycRejected: "kycRejected",
+  kycPending: "kycPending",
+  purchaseConfirmed: "purchaseConfirmed",
+  buyNowWon: "wonBuyNow",
+  auctionWon: "wonAuction",
+  outbid: "outbid",
+  counterAccepted: "counterAccepted",
+  counterDeclined: "counterDeclined",
 };
 
 const INTL: Record<NotifLocale, string> = { en: "en-GB", de: "de-DE", fr: "fr-FR", ar: "ar-AE-u-nu-latn" };
@@ -110,11 +77,26 @@ export function notifEur(amount: number, locale: NotifLocale): string {
   }
 }
 
+function isInspectorKey(key: NotificationKey): key is InspectorKey {
+  return key in INSPECTOR;
+}
+
 export function notificationText(key: NotificationKey, locale: NotifLocale, params: Params = {}): { title: string; body: string } {
-  const p = { ...params };
-  if (key === "kycRejected" && p.reason) p.reason = kycReasonText(p.reason, locale);
-  const m = COPY[key][locale] ?? COPY[key].en;
-  return { title: m.title, body: m.body(p) };
+  if (isInspectorKey(key)) {
+    const m = INSPECTOR[key][locale] ?? INSPECTOR[key].en;
+    return { title: m.title, body: m.body(params) };
+  }
+  const t = createTranslator(locale);
+  let prefix = BUYER_PREFIX[key];
+  let bodyKey = `notif.${prefix}Body`;
+  const values: Record<string, string> = { vehicle: params.vehicle ?? "", amount: params.amount ?? "" };
+  if (key === "kycRejected" && params.reason) {
+    prefix = "kycRejectedReason";
+    bodyKey = "notif.kycRejectedReasonBody";
+    values.reason = kycReasonText(params.reason, locale);
+  }
+  if ((key === "purchaseConfirmed" || key === "outbid") && !params.vehicle) bodyKey = `notif.${prefix}BodyNoVehicle`;
+  return { title: t(`notif.${prefix}Title`), body: t(bodyKey, values) };
 }
 
 /** The recipient's language from their profile; English when unknown. */

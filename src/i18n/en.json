@@ -1077,6 +1077,8 @@
     "kycVerifiedBody": "Welcome aboard — you can now buy vehicles on the marketplace.",
     "kycRejectedTitle": "Verification was declined",
     "kycRejectedBody": "Our compliance team declined your submission. Please re-upload clear documents.",
+    "kycRejectedReasonTitle": "Verification was declined",
+    "kycRejectedReasonBody": "Your verification was declined. Reason: {reason}",
     "kycPendingTitle": "Verification pending",
     "kycPendingBody": "Your account has been moved back to pending review.",
     "outbidTitle": "You have been outbid",

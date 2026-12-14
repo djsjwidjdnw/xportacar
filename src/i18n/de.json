@@ -1077,6 +1077,8 @@
     "kycVerifiedBody": "Willkommen an Bord – Sie können jetzt Fahrzeuge auf dem Marktplatz kaufen.",
     "kycRejectedTitle": "Verifizierung abgelehnt",
     "kycRejectedBody": "Unser Compliance-Team hat Ihre Unterlagen abgelehnt. Bitte laden Sie gut lesbare Dokumente erneut hoch.",
+    "kycRejectedReasonTitle": "Verifizierung abgelehnt",
+    "kycRejectedReasonBody": "Ihre Verifizierung wurde abgelehnt. Grund: {reason}",
     "kycPendingTitle": "Verifizierung ausstehend",
     "kycPendingBody": "Ihr Konto wurde wieder auf „Prüfung ausstehend“ gesetzt.",
     "outbidTitle": "Sie wurden überboten",

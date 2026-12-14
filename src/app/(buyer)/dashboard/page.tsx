@@ -369,8 +369,8 @@ export default async function BuyerDashboardPage() {
                     <Wallet className="size-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-grey-900">{localizeNotification(n, troot).title}</p>
-                    <p className="text-sm text-grey-600">{localizeNotification(n, troot).body}</p>
+                    <p className="font-medium text-grey-900">{localizeNotification(n, troot, locale).title}</p>
+                    <p className="text-sm text-grey-600">{localizeNotification(n, troot, locale).body}</p>
                   </div>
                   <span className="shrink-0 text-xs text-grey-500">
                     {formatRelativeTime(n.created_at, intl)}

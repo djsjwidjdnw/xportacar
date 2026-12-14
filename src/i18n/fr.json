@@ -1077,6 +1077,8 @@
     "kycVerifiedBody": "Bienvenue — vous pouvez désormais acheter des véhicules sur la marketplace.",
     "kycRejectedTitle": "Vérification refusée",
     "kycRejectedBody": "Notre équipe conformité a refusé vos documents. Veuillez envoyer à nouveau des documents lisibles.",
+    "kycRejectedReasonTitle": "Vérification refusée",
+    "kycRejectedReasonBody": "Votre vérification a été refusée. Motif : {reason}",
     "kycPendingTitle": "Vérification en attente",
     "kycPendingBody": "Votre compte est de nouveau en attente de vérification.",
     "outbidTitle": "Votre offre a été dépassée",
