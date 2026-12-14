@@ -9,6 +9,7 @@ import { LISTING_MS } from "@/lib/listing";
 import { requestMarketPrices } from "@/lib/market-prices";
 import { getAppSettings } from "@/lib/settings";
 import type { NotificationType, VehicleStatus } from "@/types";
+import { localizedNotification, type NotificationKey } from "@/lib/notifications/copy";
 
 export interface AdminResult {
   ok: boolean;
@@ -50,16 +51,19 @@ async function requireAdmin() {
 // Notifications go through the service role: since migration 033 a signed-in
 // session may only insert notifications addressed to itself, and these are for
 // inspectors and buyers. Every caller has already passed the admin gate.
-// Best-effort, as before — a failed notification never fails the action.
+// Written in the recipient's language (lib/notifications/copy). Best-effort, as
+// before — a failed notification never fails the action.
 async function notifyUser(row: {
   user_id: string;
   type: NotificationType;
-  title: string;
-  body: string;
+  key: NotificationKey;
+  params?: { vehicle?: string; note?: string; reason?: string };
   data?: Record<string, unknown>;
 }) {
   try {
-    await createAdminClient().from("notifications").insert(row);
+    const admin = createAdminClient();
+    const { title, body } = await localizedNotification(admin, row.user_id, row.key, row.params);
+    await admin.from("notifications").insert({ user_id: row.user_id, type: row.type, title, body, data: row.data });
   } catch { /* notifications are best-effort */ }
 }
 
@@ -258,10 +262,8 @@ async function applyAssignment(
     await notifyUser({
       user_id: inspectorId,
       type:    "status_update",
-      title:   "New vehicle assigned",
-      body:    vehicle
-        ? `New vehicle assigned: ${vehicle.year} ${vehicle.make} ${vehicle.model}`
-        : "A vehicle has been assigned to you for inspection.",
+      key:     "vehicleAssigned",
+      params:  { vehicle: vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : undefined },
       data:    { vehicle_id: vehicleId },
     });
   }
@@ -346,8 +348,8 @@ export async function autoAssignInspectorsAction(): Promise<AdminResult & { assi
     await notifyUser({
       user_id: inspectors[cursor].id,
       type:    "status_update",
-      title:   "New vehicle assigned",
-      body:    `New vehicle assigned: ${v.year} ${v.make} ${v.model}`,
+      key:     "vehicleAssigned",
+      params:  { vehicle: `${v.year} ${v.make} ${v.model}` },
       data:    { vehicle_id: v.id },
     });
   }
@@ -511,10 +513,8 @@ export async function scheduleInspectionAction(input: {
   await notifyUser({
     user_id: input.inspectorId,
     type: "status_update",
-    title: "New inspection assigned",
-    body: v
-      ? `Inspection scheduled: ${v.year} ${v.make} ${v.model}`
-      : "An inspection has been scheduled for you.",
+    key: "inspectionAssigned",
+    params: { vehicle: v ? `${v.year} ${v.make} ${v.model}` : undefined },
     data: { vehicle_id: vehicleId },
   });
 
@@ -590,16 +590,7 @@ export async function setUserKycStatusAction(
   await notifyUser({
     user_id: userId,
     type:    "status_update",
-    title:   kycStatus === "verified"
-      ? "Your account is verified"
-      : kycStatus === "rejected"
-        ? "KYC verification was rejected"
-        : "KYC review pending",
-    body: kycStatus === "verified"
-      ? "Welcome aboard — you can now buy vehicles on the marketplace."
-      : kycStatus === "rejected"
-        ? "Our compliance team rejected your submission. Please re-upload clear documents."
-        : "Your account has been moved back to pending review.",
+    key:     kycStatus === "verified" ? "kycVerified" : kycStatus === "rejected" ? "kycRejected" : "kycPending",
   });
 
   // Email the buyer (no-ops if RESEND_API_KEY is unset). Best-effort.
@@ -675,10 +666,8 @@ export async function requestChangesAction(vehicleId: string, notes: string): Pr
     await notifyUser({
       user_id: inspectorId,
       type: "status_update",
-      title: "Changes requested",
-      body: vehicle
-        ? `Changes requested on ${vehicle.year} ${vehicle.make} ${vehicle.model}: ${clean}`
-        : clean,
+      key: "changesRequested",
+      params: { vehicle: vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : undefined, note: clean },
       data: { vehicle_id: vehicleId },
     });
   }

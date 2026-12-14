@@ -13,6 +13,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAuctionWonEmail } from "@/lib/email";
 import { getAppSettings } from "@/lib/settings";
+import { localizedNotification } from "@/lib/notifications/copy";
 
 interface DueAuction {
   id: string;
@@ -83,11 +84,12 @@ export async function settleEndedAuctions(auctionIds: string[]): Promise<void> {
 
       if (winnerId) {
         await admin.from("vehicles").update({ status: "sold", sold_at: new Date().toISOString() }).eq("id", a.vehicle_id);
+        const won = await localizedNotification(admin, winnerId, "auctionWon");
         await admin.from("notifications").insert({
           user_id: winnerId,
           type: "auction_won",
-          title: "You won this auction!",
-          body: "Your winning bid has been recorded. View your invoice and payment details.",
+          title: won.title,
+          body: won.body,
           data: { auction_id: a.id, amount_eur: finalBid },
         });
         // Localized "you won" email (best-effort) — mirrors the Buy Now path so

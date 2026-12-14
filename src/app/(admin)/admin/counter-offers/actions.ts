@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { localizedNotification } from "@/lib/notifications/copy";
 
 export async function reviewCounterOfferAction(input: {
   offerId: string;
@@ -68,19 +69,21 @@ export async function reviewCounterOfferAction(input: {
     }
 
     // Notify bidder they won via counter-offer.
+    const won = await localizedNotification(admin, offer.bidder_id, "counterAccepted", { amountEur: offer.amount_eur });
     await admin.from("notifications").insert({
       user_id: offer.bidder_id,
       type:    "auction_won",
-      title:   "Counter-offer accepted",
-      body:    `Your offer of €${offer.amount_eur.toLocaleString("en-GB")} was accepted. The auction has been closed.`,
+      title:   won.title,
+      body:    won.body,
       data:    { auction_id: offer.auction_id, amount_eur: offer.amount_eur },
     });
   } else {
+    const declined = await localizedNotification(admin, offer.bidder_id, "counterDeclined", { amountEur: offer.amount_eur });
     await admin.from("notifications").insert({
       user_id: offer.bidder_id,
       type:    "status_update",
-      title:   "Counter-offer declined",
-      body:    `Your counter-offer of €${offer.amount_eur.toLocaleString("en-GB")} was not accepted. Continue bidding in the auction.`,
+      title:   declined.title,
+      body:    declined.body,
       data:    { auction_id: offer.auction_id },
     });
   }

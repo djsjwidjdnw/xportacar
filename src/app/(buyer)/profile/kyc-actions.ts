@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendKycApprovedEmail, sendKycRejectedEmail } from "@/lib/email";
+import { localizedNotification } from "@/lib/notifications/copy";
 
 export interface KycReviewResult {
   ok: boolean;
@@ -71,13 +72,13 @@ export async function reviewBuyerKycAction(input: {
     .eq("status", "pending");
 
   // Notify + email (best-effort; email transport never throws).
+  // In the buyer's language (canonical reasons translated, typed ones as written).
+  const note = await localizedNotification(admin, input.userId, decision === "approved" ? "kycVerified" : "kycRejected", { reason });
   await admin.from("notifications").insert({
     user_id: input.userId,
     type:    "status_update",
-    title:   decision === "approved" ? "Account verified" : "Verification needs attention",
-    body:    decision === "approved"
-      ? "Your account is verified — you can now buy vehicles on XportACar."
-      : `Your verification was declined. Reason: ${reason}`,
+    title:   note.title,
+    body:    note.body,
   });
 
   const { data: target } = await admin

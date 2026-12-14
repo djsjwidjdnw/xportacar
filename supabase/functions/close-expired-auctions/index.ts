@@ -34,6 +34,14 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// "You won" in-app notification in the winner's language (profiles.language).
+const AUCTION_WON: Record<string, { title: string; body: string }> = {
+  en: { title: "You won the auction!", body: "Your winning bid was accepted. Review your invoice and complete payment." },
+  de: { title: "Sie haben die Auktion gewonnen!", body: "Ihr Höchstgebot wurde angenommen. Prüfen Sie Ihre Rechnung und schließen Sie die Zahlung ab." },
+  fr: { title: "Vous avez remporté l’enchère !", body: "Votre enchère gagnante a été acceptée. Consultez votre facture et finalisez le paiement." },
+  ar: { title: "لقد فزت بالمزاد!", body: "تم قبول مزايدتك الفائزة. راجع فاتورتك وأكمل الدفع." },
+};
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get("CRON_SECRET") ?? "";
   if (!secret || req.headers.get("x-cron-secret") !== secret) {
@@ -88,18 +96,21 @@ Deno.serve(async (req) => {
         if (!won || won.length === 0) continue; // closed concurrently
         // Invoice is auto-created by trg_auctions_invoice on status='sold'.
         await admin.from("vehicles").update({ status: "sold", sold_at: nowIso }).eq("id", a.vehicle_id);
+        // In-app notification in the winner's language (2026-12-14: notifications
+        // used to be English for everyone).
+        const { data: winner } = await admin
+          .from("profiles").select("email, full_name, language").eq("id", top.bidder_id).single();
+        const w = winner as { email?: string; full_name?: string; language?: string } | null;
+        const wonText = AUCTION_WON[(w?.language ?? "en").slice(0, 2)] ?? AUCTION_WON.en;
         await admin.from("notifications").insert({
           user_id: top.bidder_id,
           type: "auction_won",
-          title: "You won the auction!",
-          body: "Your winning bid was accepted. Review your invoice and complete payment.",
+          title: wonText.title,
+          body: wonText.body,
           data: { auction_id: a.id, vehicle_id: a.vehicle_id, amount_eur: top.amount_eur },
         });
         // Localized "you won" email via the web's internal notify route.
         try {
-          const { data: winner } = await admin
-            .from("profiles").select("email, full_name, language").eq("id", top.bidder_id).single();
-          const w = winner as { email?: string; full_name?: string; language?: string } | null;
           if (w?.email) {
             await fetch(`${SITE}/api/internal/notify`, {
               method: "POST",

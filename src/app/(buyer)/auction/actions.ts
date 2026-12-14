@@ -11,6 +11,7 @@ import { bidIncrement } from "@/lib/constants";
 import { sendOutbidEmail, sendAuctionWonEmail, sendPurchaseConfirmedEmail } from "@/lib/email";
 import { sendPushToUser } from "@/lib/push";
 import { getAppSettings } from "@/lib/settings";
+import { localizedNotification, notificationText, notifEur } from "@/lib/notifications/copy";
 
 export interface ActionResult {
   ok: boolean;
@@ -201,14 +202,13 @@ export async function buyNowAction(input: {
   const { biddingEnabled } = await getAppSettings();
   const vehicleTitle = a.vehicle ? `${a.vehicle.year} ${a.vehicle.make} ${a.vehicle.model}` : "";
 
-  // Notifications are stored in canonical English (read across apps).
+  // In the buyer's language (lib/notifications/copy).
+  const note = await localizedNotification(supabase, user.id, biddingEnabled ? "buyNowWon" : "purchaseConfirmed", { vehicle: vehicleTitle || undefined });
   await supabase.from("notifications").insert({
     user_id: user.id,
     type: "auction_won",
-    title: biddingEnabled ? "You won this auction!" : "Purchase confirmed",
-    body: biddingEnabled
-      ? `Your Buy-Now purchase has been recorded. Our team will be in touch about shipping.`
-      : `${vehicleTitle ? `${vehicleTitle} is yours. ` : ""}Choose shipping and confirm your order to receive your invoice.`,
+    title: note.title,
+    body: note.body,
     data: { auction_id: a.id, vehicle_id: a.vehicle_id, amount_eur: price },
   });
 
@@ -286,14 +286,19 @@ async function notifyOutbid(
   const supabase = await createClient();
   const { data: vehicle } = await supabase
     .from("vehicles").select("year, make, model").eq("id", vehicleId).single();
-  const title = "You have been outbid";
-  const body = vehicle
-    ? `${vehicle.year} ${vehicle.make} ${vehicle.model} — new top bid €${newBidEur.toLocaleString("en-GB")}`
-    : `New top bid €${newBidEur.toLocaleString("en-GB")}`;
   // Service role: the outbid user is someone else, and since migration 033 a
   // session may only insert notifications addressed to itself. Best-effort.
+  // In the outbid user's language (their profile, read with the service role);
+  // English if that lookup is unavailable (the push below uses the same text).
+  const vehicleTitle = vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : undefined;
+  let { title, body } = notificationText("outbid", "en", { vehicle: vehicleTitle, amount: notifEur(newBidEur, "en") });
   try {
-    await createAdminClient().from("notifications").insert({
+    const admin = createAdminClient();
+    ({ title, body } = await localizedNotification(admin, outbidUserId, "outbid", {
+      vehicle: vehicleTitle,
+      amountEur: newBidEur,
+    }));
+    await admin.from("notifications").insert({
       user_id: outbidUserId,
       type:    "outbid",
       title, body,
