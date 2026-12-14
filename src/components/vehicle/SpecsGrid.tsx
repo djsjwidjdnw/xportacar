@@ -8,6 +8,7 @@ import {
 import { useTranslations, useLocale } from "@/i18n/provider";
 import { enumLabel } from "@/i18n/labels";
 import { formatKm } from "@/lib/utils";
+import { drivetrainLabel, marketSpecLabel } from "@/lib/spec-labels";
 import type { Vehicle } from "@/types";
 
 const localeMap: Record<string, string> = {
@@ -28,12 +29,12 @@ export function SpecsGrid({ vehicle }: { vehicle: Vehicle }) {
     { label: t("mileage"),           value: formatKm(vehicle.mileage_km, intl), icon: Gauge },
     { label: t("fuel"),              value: enumLabel(tr, "fuel", vehicle.fuel_type),                icon: Fuel },
     { label: t("transmission"),      value: enumLabel(tr, "transmission", vehicle.transmission),     icon: Cog },
-    { label: t("drivetrain"),        value: vehicle.drivetrain ?? "—", icon: Wrench },
+    { label: t("drivetrain"),        value: drivetrainLabel(vehicle.drivetrain, locale) || "—", icon: Wrench },
     { label: t("engine"),            value: vehicle.engine ?? "—",      icon: Zap },
     { label: t("exteriorColor"),     value: vehicle.exterior_color ?? "—", icon: Palette },
     { label: t("interiorColor"),     value: vehicle.interior_color ?? "—", icon: Sparkles },
     { label: t("bodyType"),          value: vehicle.body_type ? enumLabel(tr, "body", vehicle.body_type) : "—", icon: Car },
-    { label: t("marketSpec"),        value: vehicle.market_spec ?? "—",    icon: Globe },
+    { label: t("marketSpec"),        value: marketSpecLabel(vehicle.market_spec, locale) || "—",    icon: Globe },
     { label: t("firstRegistration"), value: vehicle.first_registration
         ? new Intl.DateTimeFormat(intl, { dateStyle: "long" }).format(new Date(vehicle.first_registration))
         : "—",
