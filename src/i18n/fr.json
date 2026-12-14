@@ -866,6 +866,7 @@
     "lateNote": "Un paiement tardif ou manquant après cette échéance peut entraîner des frais de retard.",
     "paidTitle": "Paiement reçu",
     "paidBody": "Merci — votre paiement est vérifié. Nous vous tiendrons informé de l'enlèvement et de l'expédition de votre véhicule.",
+    "paidBodyDelivered": "Merci — votre paiement est vérifié et votre véhicule a été livré.",
     "viewPdf": "Voir le PDF",
     "downloadPdf": "Télécharger le PDF",
     "shareEmail": "Partager par e-mail",

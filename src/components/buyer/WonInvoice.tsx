@@ -67,7 +67,7 @@ const noopSubscribe = () => () => {};
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
-  stored, initialChoice, sharePdfUrl,
+  stored, initialChoice, sharePdfUrl, delivered = false,
 }: {
   vehicle: { year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
   hammerEur: number;
@@ -81,6 +81,8 @@ export function WonInvoice({
   initialChoice?: ShippingChoice | null;
   /** Signed, login-free PDF link (7 days) for "Share via email". */
   sharePdfUrl: string | null;
+  /** The car has been delivered: the paid card no longer promises updates. */
+  delivered?: boolean;
 }) {
   const t = useTranslations("invoice");
   const ts = useTranslations("shipping");
@@ -264,7 +266,7 @@ export function WonInvoice({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold uppercase tracking-wide text-success-700">{t("paidTitle")}</p>
-              <p className="mt-1 text-sm text-grey-700">{t("paidBody")}</p>
+              <p className="mt-1 text-sm text-grey-700">{t(delivered ? "paidBodyDelivered" : "paidBody")}</p>
             </div>
           </div>
         </section>

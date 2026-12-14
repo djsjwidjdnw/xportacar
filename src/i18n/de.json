@@ -866,6 +866,7 @@
     "lateNote": "Verspätete oder ausbleibende Zahlung nach dieser Frist kann Mahngebühren nach sich ziehen.",
     "paidTitle": "Zahlung eingegangen",
     "paidBody": "Vielen Dank – Ihre Zahlung ist bestätigt. Wir informieren Sie, sobald Ihr Fahrzeug abgeholt und verschifft wird.",
+    "paidBodyDelivered": "Vielen Dank – Ihre Zahlung ist bestätigt und Ihr Fahrzeug wurde zugestellt.",
     "viewPdf": "PDF ansehen",
     "downloadPdf": "PDF herunterladen",
     "shareEmail": "Per E-Mail teilen",

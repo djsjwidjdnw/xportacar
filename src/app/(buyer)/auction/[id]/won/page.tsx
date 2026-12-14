@@ -242,6 +242,7 @@ export default async function AuctionWonPage({
             stored={stored}
             initialChoice={initialChoice}
             sharePdfUrl={sharePdfUrl}
+            delivered={v.status === "delivered"}
           />
         )}
 

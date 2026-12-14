@@ -866,6 +866,7 @@
     "lateNote": "Late or missing payment after this deadline may incur late fees.",
     "paidTitle": "Payment received",
     "paidBody": "Thank you — your payment is verified. We'll keep you updated as your vehicle is collected and shipped.",
+    "paidBodyDelivered": "Thank you — your payment is verified and your vehicle has been delivered.",
     "viewPdf": "View PDF",
     "downloadPdf": "Download PDF",
     "shareEmail": "Share via email",
