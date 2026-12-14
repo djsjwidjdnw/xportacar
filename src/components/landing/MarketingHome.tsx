@@ -120,8 +120,8 @@ export async function MarketingHome() {
                   <ShieldCheck className="size-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-grey-900">200-point inspection on every car</p>
-                  <p className="text-xs text-grey-500">UAE field teams · OEM history check · damage map</p>
+                  <p className="text-sm font-semibold text-grey-900">{t("heroChipTitle")}</p>
+                  <p className="text-xs text-grey-500">{t("heroChipBody")}</p>
                 </div>
               </div>
             </div>

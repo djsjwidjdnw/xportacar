@@ -16,6 +16,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR } from "@/lib/distance";
+import { RORO_PORTS } from "@/lib/ports";
 
 export { DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR };
 
@@ -34,16 +35,9 @@ export interface ShippingRate {
   sort_order: number;
 }
 
-// Port list + transit days (mirrors the migration 004 seed). Used until the
-// live table answers.
-export const FALLBACK_RATES: ShippingRate[] = [
-  r("roro_hamburg", "Hamburg", 28, 35, 10),
-  r("roro_rotterdam", "Rotterdam", 25, 30, 11),
-  r("roro_bremerhaven", "Bremerhaven", 28, 35, 12),
-  r("roro_antwerp", "Antwerp", 25, 32, 13),
-  r("roro_genoa", "Genoa", 20, 25, 14),
-  r("roro_barcelona", "Barcelona", 22, 28, 15),
-];
+// Port list + transit days (mirrors the migration 004 seed, lib/ports.ts). Used
+// until the live table answers.
+export const FALLBACK_RATES: ShippingRate[] = RORO_PORTS.map((p) => r(p.routeKey, p.port, p.daysMin, p.daysMax, p.sort));
 
 function r(route_key: string, dest: string, dmin: number, dmax: number, sort: number): ShippingRate {
   return {
