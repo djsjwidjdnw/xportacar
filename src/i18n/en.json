@@ -797,7 +797,7 @@
     "customsDisclaimer": "All import costs including customs duties and VAT are the responsibility of the buyer and are not included in our fees or shipping costs.",
     "totalEstimate": "Total estimate",
     "fromAmount": "from {amount}",
-    "estimateLine": "{vehicle} vehicle + {shipping} {method}",
+    "estimateLine": "{vehicle} vehicle + {fee} platform fee (2.9%) + {shipping} {method}",
     "doorEstimateNote": "Door-to-door adds {perKm} per km from Hamburg port; the exact price is set from your address when you confirm your order.",
     "methodPort": "Standard port shipping — {port}",
     "methodDoor": "Door-to-door delivery",

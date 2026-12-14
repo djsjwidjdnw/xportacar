@@ -797,7 +797,7 @@
     "customsDisclaimer": "Tous les frais d'importation, y compris les droits de douane et la TVA, sont à la charge de l'acheteur et ne sont pas inclus dans nos frais ni dans les frais d'expédition.",
     "totalEstimate": "Total estimé",
     "fromAmount": "à partir de {amount}",
-    "estimateLine": "{vehicle} véhicule + {shipping} {method}",
+    "estimateLine": "{vehicle} véhicule + {fee} frais de plateforme (2,9 %) + {shipping} {method}",
     "doorEstimateNote": "La livraison porte-à-porte ajoute {perKm} par km depuis le port de Hambourg ; le prix exact est calculé à partir de votre adresse lors de la confirmation de la commande.",
     "methodPort": "Expédition standard vers un port — {port}",
     "methodDoor": "Livraison porte-à-porte",

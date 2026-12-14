@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useCurrency } from "@/lib/currency";
 import { useLocale, useTranslations } from "@/i18n/provider";
 import { cn, regionName } from "@/lib/utils";
+import { PLATFORM_FEE_PCT } from "@/lib/distance";
 import {
   getShippingRates, portRoutes, getShippingPriceEur, describeShipping,
   DOOR_PER_KM_EUR, PORT_FLAT_EUR, TUV_EUR, FALLBACK_RATES,
@@ -92,7 +93,10 @@ export function ShippingOptions({
   const PER_KM_LABEL = perKmLabel(locale);
   const isDoor = choice.method.kind === "door";
   const shippingEur = getShippingPriceEur(choice);
-  const total = (vehiclePriceEur ?? 0) + shippingEur;
+  // The invoice adds the 2.9% platform fee (finalize_my_invoice), so the
+  // estimate does too (it used to stop at vehicle + shipping).
+  const feeEur = Math.round((vehiclePriceEur ?? 0) * PLATFORM_FEE_PCT * 100) / 100;
+  const total = (vehiclePriceEur ?? 0) + feeEur + shippingEur;
 
   const saveQuote = () => {
     if (choice.method.kind !== "port") return;
@@ -217,6 +221,7 @@ export function ShippingOptions({
           <p className="mt-1 text-xs text-grey-600">
             {t("estimateLine", {
               vehicle: format(vehiclePriceEur ?? 0),
+              fee: format(feeEur),
               shipping: format(shippingEur),
               method: describeShipping(choice, t),
             })}

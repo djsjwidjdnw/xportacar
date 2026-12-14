@@ -797,7 +797,7 @@
     "customsDisclaimer": "Alle Importkosten einschließlich Zöllen und Mehrwertsteuer trägt der Käufer; sie sind nicht in unseren Gebühren oder Versandkosten enthalten.",
     "totalEstimate": "Geschätzter Gesamtpreis",
     "fromAmount": "ab {amount}",
-    "estimateLine": "{vehicle} Fahrzeug + {shipping} {method}",
+    "estimateLine": "{vehicle} Fahrzeug + {fee} Plattformgebühr (2,9 %) + {shipping} {method}",
     "doorEstimateNote": "Haus-zu-Haus kostet zusätzlich {perKm} pro km ab dem Hamburger Hafen; der genaue Preis ergibt sich aus Ihrer Adresse, wenn Sie die Bestellung bestätigen.",
     "methodPort": "Standardversand zum Hafen — {port}",
     "methodDoor": "Haus-zu-Haus-Lieferung",
