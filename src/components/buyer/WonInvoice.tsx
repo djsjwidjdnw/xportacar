@@ -395,7 +395,8 @@ export function WonInvoice({
         )}
       </section>
 
-      {/* Payment instructions */}
+      {/* Payment instructions — not once the invoice is paid or cancelled. */}
+      {!locked && (
       <section className="rounded-2xl border border-grey-200 bg-white p-6 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-bold text-grey-900">
           <Building2 className="size-5 text-brand-600" />
@@ -411,6 +412,7 @@ export function WonInvoice({
           </p>
         </div>
       </section>
+      )}
     </div>
   );
 }
