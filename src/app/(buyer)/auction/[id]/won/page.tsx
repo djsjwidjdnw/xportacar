@@ -205,8 +205,9 @@ export default async function AuctionWonPage({
               {v.year} {v.make} {v.model}{v.trim ? ` ${v.trim}` : ""}
             </p>
           )}
-          {/* The 36-hour reminder only while the order is still open. */}
-          {isWinner && invoice?.status === "pending" && (
+          {/* The 36-hour reminder only while the order is still open and
+              payment has not been declared yet. */}
+          {isWinner && invoice?.status === "pending" && !invoice.payment_confirmed_at && (
             <p className="mt-2 text-sm text-white/90">{tp("confirmWithin")}</p>
           )}
         </div>
