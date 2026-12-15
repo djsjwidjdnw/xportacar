@@ -351,7 +351,8 @@ export async function sendInvoiceEmail(args: {
   /** Optional PDF (or other) attachments — e.g. the rendered invoice PDF. */
   attachments?: { filename: string; content: Buffer; contentType?: string }[];
 }) {
-  await sendEmail(
+  // The transport's result (sent, or why not) goes back to finalize.ts's log.
+  return sendEmail(
     args.to,
     orderInvoiceEmail({
       invoiceNumber: args.invoiceNumber,

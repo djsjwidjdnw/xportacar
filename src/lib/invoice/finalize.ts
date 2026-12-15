@@ -151,7 +151,7 @@ export async function finalizeInvoiceAndEmail(
         console.error(`[invoice email] invoice ${num}: PDF render failed:`, (e as Error)?.message);
       }
       console.info(`[invoice email] invoice ${num} → sending to ${buyer.email} (attachment: ${attachments ? "yes" : "no"})`);
-      await sendInvoiceEmail({
+      const sent = await sendInvoiceEmail({
         to: buyer.email,
         invoiceNumber: num,
         invoiceId: input.invoiceId,
@@ -170,7 +170,17 @@ export async function finalizeInvoiceAndEmail(
         locale: buyer.language,
         attachments,
       });
-      console.info(`[invoice email] invoice ${num} → sent to ${buyer.email}`);
+      // It used to say "sent" whatever happened, also with no mail transport.
+      if (sent.sent) {
+        console.info(`[invoice email] invoice ${num} → sent to ${buyer.email}`);
+      } else {
+        console.warn(
+          `[invoice email] invoice ${num} → NOT sent to ${buyer.email}: ` +
+            (sent.reason === "no_transport"
+              ? "no mail transport (RESEND_API_KEY is not set)"
+              : "the mail service did not accept it (see the [email] error above)"),
+        );
+      }
     }
   } catch (e) {
     console.error("[invoice email] send failed:", (e as Error)?.message);

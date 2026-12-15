@@ -32,29 +32,53 @@ function perKmLabel(locale: string): string {
   }).format(DOOR_PER_KM_EUR);
 }
 
-// The buyer's choice on a vehicle page, kept for this tab so BuyPanel can carry
-// it to the order page (B-33). Not for the order page itself.
+// The buyer's choice for a car, kept for this tab: set on the vehicle page so
+// BuyPanel can carry it to the order page (B-33), and by the order page while
+// the order is not confirmed, so the order reopens with it from the dashboard,
+// an e-mail or a notification. The order page's own selector passes
+// vehicleId "won-invoice" and remembers through WonInvoice instead.
 const choiceKey = (vehicleId: string) => `xpc:ship:${vehicleId}`;
-function rememberShippingChoice(vehicleId: string | undefined, choice: ShippingChoice) {
+export function rememberShippingChoice(vehicleId: string | undefined, choice: ShippingChoice) {
   if (!vehicleId || vehicleId === "won-invoice") return;
   try { window.sessionStorage.setItem(choiceKey(vehicleId), JSON.stringify(choice)); } catch { /* private mode */ }
 }
 
+/** The stored JSON of the choice remembered for this vehicle in this tab (a
+ *  string, so it can be a useSyncExternalStore snapshot). */
+export function rememberedChoiceRaw(vehicleId: string): string | null {
+  try { return window.sessionStorage.getItem(choiceKey(vehicleId)); } catch { return null; }
+}
+
+/** A remembered choice, if it is a valid one. */
+export function parseChoice(raw: string | null): ShippingChoice | null {
+  if (!raw) return null;
+  try {
+    const c = JSON.parse(raw) as ShippingChoice;
+    const tuv = c?.tuv === true;
+    if (c?.method?.kind === "door") return { method: { kind: "door" }, tuv };
+    if (c?.method?.kind === "port" && typeof c.method.port === "string" && c.method.port.trim()) {
+      return { method: { kind: "port", port: c.method.port.slice(0, 40) }, tuv };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** The choice remembered for this vehicle in this tab, if it is a valid one. */
+export function rememberedChoice(vehicleId: string): ShippingChoice | null {
+  return parseChoice(rememberedChoiceRaw(vehicleId));
+}
+
 /** Query string for the order page from the choice remembered for this vehicle ("" if none). */
 export function rememberedChoiceQuery(vehicleId: string): string {
-  try {
-    const raw = window.sessionStorage.getItem(choiceKey(vehicleId));
-    if (!raw) return "";
-    const c = JSON.parse(raw) as ShippingChoice;
-    const q = new URLSearchParams();
-    if (c?.method?.kind === "door") q.set("ship", "door");
-    else if (c?.method?.kind === "port" && typeof c.method.port === "string") { q.set("ship", "port"); q.set("port", c.method.port); }
-    else return "";
-    if (c.tuv) q.set("tuv", "1");
-    return `?${q.toString()}`;
-  } catch {
-    return "";
-  }
+  const c = rememberedChoice(vehicleId);
+  if (!c) return "";
+  const q = new URLSearchParams();
+  if (c.method.kind === "door") q.set("ship", "door");
+  else { q.set("ship", "port"); q.set("port", c.method.port); }
+  if (c.tuv) q.set("tuv", "1");
+  return `?${q.toString()}`;
 }
 
 export function ShippingOptions({

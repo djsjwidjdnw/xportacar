@@ -26,17 +26,20 @@ export function getResendClient(): Resend | null {
 
 export interface EmailAttachment { filename: string; content: Buffer; contentType?: string }
 
+/** Whether the mail left, and if not why: no transport configured, refused by Resend, or an exception. */
+export interface SendResult { sent: boolean; reason?: "no_transport" | "rejected" | "error" }
+
 export async function sendEmail(
   to: string,
   content: EmailContent,
   attachments?: EmailAttachment[],
-): Promise<{ sent: boolean }> {
+): Promise<SendResult> {
   const client = getClient();
   if (!client) {
     if (process.env.NODE_ENV !== "production") {
       console.info(`[email] RESEND_API_KEY not set — skipped "${content.subject}" → ${to}`);
     }
-    return { sent: false };
+    return { sent: false, reason: "no_transport" };
   }
   try {
     const { error } = await client.emails.send({
@@ -49,11 +52,11 @@ export async function sendEmail(
     });
     if (error) {
       console.error(`[email] Resend rejected "${content.subject}" → ${to}: ${error.message ?? error}`);
-      return { sent: false };
+      return { sent: false, reason: "rejected" };
     }
     return { sent: true };
   } catch (err) {
     console.error(`[email] send threw for "${content.subject}" → ${to}: ${(err as Error)?.message ?? err}`);
-    return { sent: false };
+    return { sent: false, reason: "error" };
   }
 }

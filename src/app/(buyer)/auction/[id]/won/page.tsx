@@ -227,6 +227,7 @@ export default async function AuctionWonPage({
         {isWinner && v && (
           <WonInvoice
             vehicle={{
+              id: v.id,
               year: v.year,
               make: v.make,
               model: v.model,

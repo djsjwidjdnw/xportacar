@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Download } from "lucide-react";
+import { ChevronLeft, Download, Lock } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InvoicePrintTrigger } from "@/components/admin/InvoicePrintTrigger";
+import { ChangeOrderDialog } from "@/components/admin/ChangeOrderDialog";
 import { CustomsDisclaimer } from "@/components/shared/CustomsDisclaimer";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatEur } from "@/lib/utils";
+import { RORO_PORTS } from "@/lib/ports";
+import { getTranslations, resolveLocale } from "@/i18n/server";
 import { verifyPaymentAction } from "./actions";
 
 type AdminInvoiceDetail = {
@@ -20,6 +23,7 @@ type AdminInvoiceDetail = {
   shipping_method: string | null; shipping_port?: string | null; shipping_eur: number | null; shipping_distance_km: number | null; shipping_address: string | null;
   extras: { name: string; price_eur: number }[] | null; extras_eur: number | null;
   shipping_line1: string | null; shipping_line2: string | null; shipping_city: string | null; shipping_postal_code: string | null; shipping_country: string | null;
+  shipping_latitude: number | string | null; shipping_longitude: number | string | null;
   buyer: { id: string; full_name: string | null; company_name: string | null; country: string | null; email: string | null; phone: string | null; company_registration: string | null } | null;
   vehicle: { id: string; year: number; make: string; model: string; vin: string; exterior_color: string | null; mileage_km: number | null } | null;
   auction: { id: string; end_time: string } | null;
@@ -39,7 +43,7 @@ export default async function AdminInvoiceDetailPage({
       id, invoice_number, amount_eur, platform_fee_eur, total_eur, status, created_at, paid_at,
       payment_confirmed_at, payment_verified_at, payment_proof_urls, payment_proof_note,
       shipping_method, shipping_port, shipping_eur, shipping_distance_km, shipping_address, extras, extras_eur,
-      shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country,
+      shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country, shipping_latitude, shipping_longitude,
       buyer:profiles!buyer_id ( id, full_name, company_name, country, email, phone, company_registration ),
       vehicle:vehicles!vehicle_id ( id, year, make, model, vin, exterior_color, mileage_km ),
       auction:auctions!auction_id ( id, end_time )
@@ -89,6 +93,39 @@ export default async function AdminInvoiceDetailPage({
         ? `Standard port shipping (${inv.shipping_port ?? "Hamburg"})`
         : null;
   const extrasList: { name: string; price_eur: number }[] = Array.isArray(inv.extras) ? inv.extras : [];
+
+  // Payment declared on a pending invoice: the buyer can no longer change the
+  // order (045), an admin can (046). The port list is the buyer's (active RoRo routes).
+  const orderLocked = inv.status === "pending" && !!inv.payment_confirmed_at;
+  const t = await getTranslations("admin");
+  const locale = await resolveLocale();
+  let ports: string[] = RORO_PORTS.map((p) => p.port);
+  if (orderLocked) {
+    const { data: rates } = await supabase
+      .from("shipping_rates")
+      .select("destination_port, sort_order")
+      .eq("method", "roro")
+      .eq("active", true)
+      .order("sort_order", { ascending: true });
+    const live = [...new Set((rates ?? []).map((r) => (r as { destination_port: string | null }).destination_port).filter((p): p is string => !!p))];
+    if (live.length > 0) ports = live;
+  }
+  const coord = (v: number | string | null) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const currentOrder = {
+    method: inv.shipping_method === "door_to_door" ? "door_to_door" as const : inv.shipping_method === "standard" ? "standard" as const : null,
+    port: inv.shipping_method === "standard" ? (inv.shipping_port ?? "Hamburg") : null,
+    tuv: extrasList.some((e) => /t[üu]v|german registration/i.test(String(e?.name ?? ""))),
+    address: inv.shipping_method === "door_to_door"
+      ? {
+          line1: inv.shipping_line1 ?? "", line2: inv.shipping_line2 ?? "", city: inv.shipping_city ?? "",
+          postalCode: inv.shipping_postal_code ?? "", country: inv.shipping_country ?? "",
+          lat: coord(inv.shipping_latitude), lon: coord(inv.shipping_longitude),
+        }
+      : null,
+  };
+  const declaredOn = inv.payment_confirmed_at
+    ? new Date(inv.payment_confirmed_at).toLocaleDateString(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "long", year: "numeric" })
+    : "";
 
   return (
     <div className="px-4 py-8 sm:px-6 lg:px-10 lg:py-10 print:p-0">
@@ -236,6 +273,22 @@ export default async function AdminInvoiceDetailPage({
         </section>
       </article>
 
+      {/* Locked order: only an admin can change it now (not part of the printed invoice) */}
+      {orderLocked && (
+        <section className="mx-auto mt-6 max-w-3xl rounded-2xl border border-grey-200 bg-white p-6 shadow-xs print:hidden" data-testid="locked-order">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-grey-900">
+                <Lock className="size-4 text-grey-500" />
+                {t("changeOrder.sectionTitle")}
+              </h2>
+              <p className="mt-1 text-sm text-grey-600">{t("changeOrder.sectionBody", { date: declaredOn })}</p>
+            </div>
+            <ChangeOrderDialog invoiceId={inv.id} ports={ports} current={currentOrder} />
+          </div>
+        </section>
+      )}
+
       {/* Payment proof + admin verification (not part of the printed invoice) */}
       <section className="mx-auto mt-6 max-w-3xl rounded-2xl border border-grey-200 bg-white p-6 shadow-xs print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -287,6 +340,7 @@ export default async function AdminInvoiceDetailPage({
         {!inv.payment_verified_at && (
           <form action={verifyPaymentAction} className="mt-5">
             <input type="hidden" name="invoiceId" value={inv.id} />
+            <input type="hidden" name="expectedTotal" value={String(inv.total_eur)} />
             <Button type="submit" className="h-10">Verify payment received</Button>
           </form>
         )}

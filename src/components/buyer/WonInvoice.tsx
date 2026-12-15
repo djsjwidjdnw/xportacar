@@ -25,7 +25,7 @@ import {
   AddressAutocomplete, EMPTY_DELIVERY_ADDRESS, countryName,
   type DeliveryAddress,
 } from "@/components/buyer/AddressAutocomplete";
-import { ShippingOptions, type ShippingChoice } from "@/components/vehicle/ShippingOptions";
+import { ShippingOptions, parseChoice, rememberShippingChoice, rememberedChoiceRaw, type ShippingChoice } from "@/components/vehicle/ShippingOptions";
 import { describeMethod, PORT_FLAT_EUR, TUV_EUR } from "@/lib/shipping";
 import { serverShippingEur, PLATFORM_FEE_PCT } from "@/lib/distance";
 import { finalizeInvoiceShippingAction } from "@/app/(buyer)/auction/[id]/won/actions";
@@ -92,12 +92,13 @@ function matchesStored(stored: StoredOrder | null, sel: ShippingChoice, address:
 const REFRESH_ON_SHOW_MS = 20_000;
 
 const noopSubscribe = () => () => {};
+const DEFAULT_CHOICE: ShippingChoice = { method: { kind: "port", port: "Hamburg" }, tuv: false };
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
   stored, orderKey, initialChoice, sharePdfUrl, delivered = false,
 }: {
-  vehicle: { year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
+  vehicle: { id?: string; year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
   hammerEur: number;
   userEmail: string | null;
   invoiceId: string | null;
@@ -123,12 +124,27 @@ export function WonInvoice({
 
   // Start from the stored order when there is one, else from the choice made
   // on the vehicle page (it used to reset to Hamburg / no TÜV here).
-  const [shipping, setShipping] = useState<ShippingChoice>(() => (
-    stored?.shippingMethod
-      ? storedChoiceOf(stored)
-      : initialChoice ?? { method: { kind: "port", port: "Hamburg" }, tuv: false }
+  // The stored order, or one the buyer picks here; null until then.
+  const [chosen, setShipping] = useState<ShippingChoice | null>(() => (
+    stored?.shippingMethod ? storedChoiceOf(stored) : null
   ));
+  // Until the order is confirmed: the last choice made for this car in this tab,
+  // on the vehicle page or here (sessionStorage, so read on the client only: null
+  // on the server), else the vehicle page's choice in the URL, else Hamburg / no
+  // TÜV. Reopening from the dashboard, an e-mail or a notification (no choice in
+  // the URL) used to fall back to Hamburg, and a reload to the URL's choice.
+  const rememberedRaw = useSyncExternalStore(
+    noopSubscribe,
+    () => (vehicle.id ? rememberedChoiceRaw(vehicle.id) : null),
+    () => null,
+  );
+  const remembered = useMemo(() => parseChoice(rememberedRaw), [rememberedRaw]);
+  const shipping: ShippingChoice = chosen ?? remembered ?? initialChoice ?? DEFAULT_CHOICE;
   const [address, setAddress] = useState<DeliveryAddress>(stored?.address ?? EMPTY_DELIVERY_ADDRESS);
+  const chooseShipping = (next: ShippingChoice) => {
+    setShipping(next);
+    if (!stored?.shippingMethod) rememberShippingChoice(vehicle.id, next);
+  };
   const [savingOrder, startSave] = useTransition();
   const [now, setNow] = useState(() => new Date());
   // Deadlines and countdowns depend on the clock and the browser's time zone,
@@ -349,7 +365,7 @@ export function WonInvoice({
           vehicleId="won-invoice"
           vehiclePriceEur={vehicleEur}
           value={shipping}
-          onChange={setShipping}
+          onChange={chooseShipping}
           hideTotal
           hideSaveQuote
         />
