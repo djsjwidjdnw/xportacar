@@ -355,7 +355,7 @@ grant select, insert, update, delete on public.<table> to service_role;
   chasebitz0613+appreview@gmail.com) are kept for future reviews. Production has **no
   vehicles** now. Invoice numbering is at (1, false): the first real invoice is
   **XPC-2026-000001**; any test purchase consumes a number, so reset it again afterwards
-  while no invoice exists (re-checked 2026-12-15 after the app test's passes 5–7:
+  while no invoice exists (re-checked on the evening of 2026-12-15 after the 046 follow-up:
   0 vehicles, 0 invoices, next XPC-2026-000001, the 15 original logins). A future App
   Review needs a new demo listing.
 - **Landing mode stays ON** (`app_settings.landing_mode_enabled`) until Chase flips it.
@@ -370,7 +370,9 @@ What future work must know:
 - **Pricing lives in three places that must move together:** `src/lib/distance.ts`
   (`PLATFORM_FEE_PCT` 2.9%, `PORT_FLAT_EUR` €4,500, `DOOR_PER_KM_EUR` €3.50, `TUV_EUR`
   €3,570), the buyer app's `src/lib/distance.ts` (same constants, used for its estimates)
-  and the SQL `finalize_my_invoice()` (032/038/043/045), which prices every invoice.
+  and the SQL `price_order()` (046; before, inline in `finalize_my_invoice()`), which
+  prices every invoice: the buyer's `finalize_my_invoice()` and the admin's
+  `admin_change_order()` both call it.
   `shipping_rates` only supplies the RoRo port list and transit days (prices in that
   table are ignored; /admin/settings shows prices read-only). No warehouse pickup or
   container option exists.
@@ -401,7 +403,12 @@ Full log with every finding, screenshots, OTA IDs and open items:
   - `finalize_my_invoice()` answers `ORDER_LOCKED`, and the trigger
     `trg_invoices_order_freeze` refuses order changes except from admins
     (`is_admin(auth.uid())`), the service role and direct database sessions.
-  - Admins change a frozen order directly (and must keep the amounts consistent).
+  - Admins change a frozen order on the admin order page (`/admin/invoices/[id]`,
+    **Change order**, migration 046): `admin_change_order()` prices it with the buyer's
+    pricing; the preview shows the current and new totals, and the save writes only what
+    was previewed (key of the stored and the new order, plus the new total; else
+    `ORDER_CHANGED`) and logs `change_order` in `admin_audit_log`. Pending invoices only.
+    "Verify payment received" pins the total on screen.
   - An order never confirmed before payment was declared can be confirmed once.
   - Web and app show it read-only and enable "Confirm payment" only for a saved order.
   - `finalizeInvoiceAndEmail()` returns `code`, so callers translate refusals.
@@ -414,7 +421,16 @@ Full log with every finding, screenshots, OTA IDs and open items:
   Profile, marketplace (buyer); dashboard and Profile (inspector). Errors shown to users
   are translated only (`errorText()` in both apps' `src/lib/errorText.ts`; offline:
   `authErr.network`). Keep both rules in new screens.
-- **Migrations 041–045 applied:**
+- **Lists with tappable rows use `useScrollTapGuard`** (buyer app
+  `src/lib/scrollTapGuard.ts`; marketplace, watchlist, purchases, filter chips). O-1's
+  cause: a Back/Home gesture started during a fling reaches the list as a cancelled touch,
+  React Native's Android ScrollView loses its "momentum end", and then swallows every tap
+  until the next drag. Spread the guard on new FlatLists/ScrollViews with tappable content.
+- **An unconfirmed order reopens with the choice made for it:** buyer app
+  `src/lib/orderChoice.ts` (memory + SecureStore, the newest 8 orders, values kept under
+  SecureStore's 2 KB), web sessionStorage `xpc:ship:<vehicleId>` (`ShippingOptions.tsx`).
+  A confirmed order always shows what the database holds.
+- **Migrations 041–046 applied:**
   - 041: KYC kept 5 years after deletion in `kyc_retained`, purged by the Edge Function
     `purge-kyc-retention`, cron job 5 at 03:41 UTC.
   - 042: seller documents in the private `vehicle-documents` bucket (the inspector app
@@ -422,6 +438,7 @@ Full log with every finding, screenshots, OTA IDs and open items:
   - 043: `invoices.shipping_port`.
   - 044: buyers see their car while `picked_up` / `in_transit`.
   - 045: the order freeze.
+  - 046: `price_order()` and the admin's `admin_change_order()`.
   - Check grids are in `docs/MIGRATIONS.md`.
 - **Cron jobs:**
   1. close-expired-auctions
@@ -444,10 +461,16 @@ Full log with every finding, screenshots, OTA IDs and open items:
   - Typing into Android fields with adb: send the first character alone (the injected
     SHIFT can lag after a focus change), and never pipe a running test script into
     `Select-Object -First` (PowerShell stops it).
-- **Open (minor):** O-1 intermittent ignored taps (never reproduced), the change-password
-  and delete-account sheets panning on a 5.5″ phone, no Settings shortcut after a denied
-  camera permission, no admin form to change a frozen order (done in the database today),
-  and three more listed in the report.
+  - Touch timing on the emulator: `adb shell input motionevent DOWN|MOVE|UP|CANCEL x y`
+    (~26 ms each) is fast enough to land a touch inside a fling; the emulator console's
+    `event send` forwards no positions here.
+- **Open:** nothing from testing; the seven items left after pass 7 were fixed and checked
+  on screen on the evening of 15 Dec (`APP_TEST_2026-12.md` → "The seven open items").
+  Remaining: the real-iPhone checks, and Simon's answer on the home page's "OEM service
+  history check" claim.
+- **Reports for Simon** (`docs/reports/`): `build.py` + `content.py` make the EN and DE
+  PDFs (rules in memory: plain words, no dashes). DejaVu fonts go in `docs/reports/fonts/`
+  (gitignored) or `REPORT_FONT_DIR`. Copies of the PDFs live on the OneDrive Desktop.
 
 ## Market prices, UAE vs EU (built dormant 2026-10-15)
 

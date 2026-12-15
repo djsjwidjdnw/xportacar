@@ -7,7 +7,10 @@ large phone, fix at the source, re-run, commit, repeat passes until one finds no
 new). On 2026-12-15 Chase approved the one open decision, the order freeze (migration
 045, [below](#order-freeze-after-payment-045-2026-12-15)). One Claude session, no
 subagents. Later on 2026-12-15 a second brief ("finish everything") fixed the open W-20
-and ran passes 5, 6 and 7 until one found nothing ([below](#passes-57-15-dec)).
+and ran passes 5, 6 and 7 until one found nothing ([below](#passes-57-15-dec)). A third
+brief that evening ("last items") built the admin "Change order" for a locked order
+(migration 046) and fixed all seven open items, each checked on screen
+([below](#follow-up-15-dec-evening-admin-order-change-and-the-open-items)).
 
 Severity as in the audit: **High** (wrong money or documents, a broken core journey or
 lost data), **Medium** (wrong behaviour with a workaround), **Low** (polish).
@@ -29,13 +32,15 @@ in this report.
   passes 1 to 4.
 - **Order freeze (045):** approved and done on 2026-12-15. Once the buyer declares payment,
   the order can no longer be changed except by an admin. This is enforced in the database
-  and shown on the web and in the app.
-- **Shipped:** web via Vercel. Buyer app: 3 OTA releases × 3 runtimes. Inspector app: 3
+  and shown on the web and in the app. Since the evening of 15 Dec admins change a locked
+  order from the order page, re-priced by the database (046).
+- **Shipped:** web via Vercel. Buyer app: 4 OTA releases × 3 runtimes. Inspector app: 4
   releases × 3 runtimes ([IDs](#ota-updates)). Edge Functions `purge-kyc-retention` (new)
   and `close-expired-auctions` were deployed.
-- **Open:** O-1 (an intermittent ignored-tap state, never reproduced) and six small items
-  ([list](#open-items)). Things only a real iPhone can show are
-  [listed](#needs-a-real-iphone).
+- **Open:** nothing found in testing. The seven small items left after pass 7 (O-1 among
+  them, now root-caused) were fixed on the evening of 15 Dec ([open items](#open-items)).
+  Things only a real iPhone can show are [listed](#needs-a-real-iphone); the home page's
+  "OEM service history check" claim waits for Simon.
 - **Test data:** all deleted. Production has 0 vehicles, listings and invoices, the 15
   original accounts, and the next invoice will be **XPC-2026-000001**
   ([cleanup](#test-data-and-cleanup)).
@@ -347,6 +352,9 @@ app that happens when the buyer submits payment proof (`submitPaymentProofAction
   opened, and refuses with "Your order was changed in the meantime…" when the other
   screen changed it. Both screens follow a stored change when they show the stored order.
   - Strings in EN/DE/FR/AR. JS only, OTA to 1.0.2, 1.0.1, 1.0.0.
+- **Admins (046, evening of 15 Dec):** change a frozen order from the order page, re-priced
+  by the database, with the current and new totals shown before saving
+  ([below](#admin-change-order-migration-046)).
 
 **Proof**
 - **Rehearsal** (one rolled-back transaction, fixtures with explicit invoice numbers so
@@ -394,6 +402,110 @@ app that happens when the buyer submits payment proof (`submitPaymentProofAction
 </tr>
 </table>
 
+## Follow-up 15 Dec (evening): admin order change and the open items
+
+**Brief (Chase, "XportACar — last items"):** an admin button to change a locked order
+(shipping, port, delivery address, TÜV), re-priced, with the old and new totals shown before
+saving, admin only, proven on production with a test order; fix every open item that needs
+no decision and check each on screen; ship (web push, OTAs to 1.0.2, 1.0.1 and 1.0.0, a secret
+scan before every push); move the report generator into `docs/reports/`; update the two PDFs;
+docs. One Claude session plus one reviewer subagent ([review](#review-of-the-follow-up)).
+
+### Admin "Change order" (migration 046)
+
+- **Database** ([MIGRATIONS.md](../MIGRATIONS.md)):
+  - `price_order()` holds the pricing `finalize_my_invoice()` had inline, moved verbatim
+    (compared mechanically with 045): shipping by method, port and address, TÜV, the 2.9% fee
+    and the total. Internal: no API role can execute it.
+  - `finalize_my_invoice()`: the same checks, UPDATE and result, priced by `price_order()`.
+  - `admin_change_order()`: admins only, pending invoices only (a verified payment keeps its
+    amounts). `p_save = false` returns the stored order, the new one (each with its totals)
+    and a key of both; `p_save = true` writes only while the key and the new total still
+    match, else `ORDER_CHANGED`, and adds an `admin_audit_log` row `change_order`.
+- **Admin order page** (`/admin/invoices/[id]`): once the buyer has declared payment, an
+  "Order locked for the buyer" section with **Change order**: a RoRo port or door-to-door
+  (the buyers' address autofill), TÜV, then **Review change** (current and new delivery,
+  shipping, TÜV, fee and total, and the difference) and **Save change**, which saves only the
+  reviewed selection. Strings in EN/DE/FR/AR (`admin.changeOrder`). "Verify payment received"
+  now carries the total on screen, so a change made meanwhile is not verified unseen.
+- **Rehearsal** (rolled back, cluster 7634664568297872568):
+  - 50 parity cases (every port and spelling, door-to-door in all table cities and local
+    spellings, geocoded and out-of-range coordinates, odd extras, fee rounding): the old and
+    the new `finalize_my_invoice()` returned the same JSON and stored the same row, 50/50.
+  - Admin battery: buyer, inspector, anon and service role refused (42501); a preview writes
+    nothing; a wrong or missing key or another total → `ORDER_CHANGED`; a save writes and logs;
+    the buyer still gets `ORDER_LOCKED`; a paid invoice → `INVOICE_NOT_PENDING`.
+  - Applied, then read back with the same checks: identical.
+  - After the review the key covers the new order too. Second rehearsal with a negative
+    control: with the first version a port switched off between review and save was saved
+    as Hamburg, and another selection could be saved with a preview's key; with the second,
+    both `ORDER_CHANGED`. Re-applied, read back. Live md5: `price_order` `70ea83ca…`,
+    `finalize_my_invoice` `1746a13e…`, `admin_change_order` `70db98dd…` (all equal the file).
+- **Live** (test buyer, admin and inspector on `@resend.dev` sinks, ten test listings, a car
+  bought in the app; invoice XPC-2026-000001, numbering reset afterwards):
+
+| # | Step | Result |
+|---|------|--------|
+| L1 | Buyer buys in the app with Genoa + TÜV, reopens it, picks Rotterdam, confirms through the app's endpoint on the local build | €64,253.40; local server log "NOT sent … no mail transport" |
+| L2 | Buyer declares payment as the app does (receipt in `payment-proofs`, `submit_payment_proof()`) | `payment_confirmed_at` set: locked |
+| L3 | Admin on the local build: door-to-door Munich without TÜV, then Genoa + TÜV | reviewed and saved both ways; €63,378.40, €64,253.40 |
+| P1 | Buyer: RPC `finalize_my_invoice` (door-to-door Berlin) | `ORDER_LOCKED` |
+| P2 | Buyer: the app endpoint on www.xportacar.com (Bremerhaven, no TÜV) | HTTP 400 `ORDER_LOCKED` |
+| P3 | Buyer PATCHes the row | 0 rows |
+| P4 | Buyer calls `admin_change_order` and `price_order` | 42501, 42501; order unchanged |
+| P5 | Admin on www.xportacar.com: Change order → door-to-door, Leopoldstr. 1, 80802 Munich, TÜV off → Review | current €64,253.40, new €63,378.40, difference −€875.00 |
+| P6 | Save | "Order changed. The invoice total is now €63,378.40."; row door_to_door, 770 km, €7,195, no TÜV, fee €1,583.40, €63,378.40, payment still declared; audit row by the test admin |
+| P7 | Expected totals from `src/lib/distance.ts` | €64,253.40 before, €63,378.40 after: equal |
+| P8 | Invoice PDF from production | "Door-to-Door Delivery (770 km) EUR 7,195.00", "TOTAL DUE EUR 63,378.40", no TÜV line |
+| P9 | Buyer's order page on production | lock card with Leopoldstr. 1, 80802 Munich; "Door-to-door delivery (770 km)"; €63,378 |
+| P10 | Buyer opens `/admin/invoices/:id` | sent to `/` |
+| P11 | Admin changes it back (Genoa + TÜV) | saved; the page's invoice follows by itself 7.5 s after Save (the save round trip takes ~4.3 s on Vercel, "Saving…" meanwhile) |
+
+### The seven open items
+
+| # | What it was | Cause and fix | Checked on screen |
+|---|-------------|---------------|-------------------|
+| O-1 | Buyer: taps on cars and filter chips in the marketplace ignored after coming back to the app, until a restart | **Root cause found.** A Back or Home gesture made while the list is still gliding starts as a touch on the list; the ScrollView takes it (it is gliding) and cancels its pending "momentum end"; Android then takes the gesture over and sends a cancel instead of a lift, so no end ever comes. React Native's ScrollView then treats every later touch as "stop the scroll" (`_isAnimating`) and keeps it from the cards until the next drag. (`disableScrollViewPanResponder`, the earlier candidate, would not help: that check runs first.) `src/lib/scrollTapGuard.ts` records the missing end once the list has been still for 300 ms, and when the app comes back; on the marketplace, watchlist, purchases and the filter chip row (buyer 6ff12c9) | 5.5″, touches injected with `adb input motionevent`: a fling, a touch during the glide, a cancel; and a fling, the Back gesture during the glide, back to the app. Guard in dry run: begin without end, both later taps ignored. Guard on: "momentum end never came: list released", the first tap opens the car |
+| B-12 | Buyer, 5.5″: the change-password and delete-account sheets slid up with the keyboard (top off screen, delete button under the keyboard) | The sheets sit in a ScrollView inside the modal: centred while they fit, scrollable once the keyboard leaves less room (buyer 6ff12c9) | 5.5″, both sheets with the keyboard open: the focused field above the keyboard, Save and "Delete my account" reachable by scrolling |
+| W-7 | Inspector: camera refused, no shortcut to Settings | "Camera disabled" now has **Open Settings** (`Linking.openSettings`); the sign-up ID photo, a photo-library permission, said "Camera disabled" too and now says "Photo access off" with the same button (inspector f78e922) | Expo Go's camera refused for good (`pm set-permission-flags … user-fixed`): the alert, then Android's App info page for the app |
+| — | Buyer: an unconfirmed order reopened from Purchases started at Hamburg without TÜV | App: `src/lib/orderChoice.ts` remembers the choice per listing (the car page at purchase, the order screen while unconfirmed) in memory and SecureStore. Web: the order page uses the choice remembered in the tab when opened from the dashboard, an e-mail or a notification. A confirmed order always shows the database's (web 83631db, buyer 6ff12c9) | App: bought with Genoa + TÜV, reopened from Purchases: Genoa + TÜV, also after a cold restart; Rotterdam picked on the order screen survives reopening. Web (local build): Rotterdam + TÜV picked, dashboard and back: kept, nothing stored |
+| — | Web: `finalize.ts` logged "sent" with no mail transport | `sendInvoiceEmail()` returns the transport's result; the log says "sent", or "NOT sent" and why (web 83631db) | The app's confirm on the local build without `RESEND_API_KEY`: "… NOT sent to …: no mail transport (RESEND_API_KEY is not set)" |
+| — | Buyer: a long e-mail address wrapped the bank-details line's final "." onto its own line | "Bank details will be sent to your registered email:", the address on its own line, no full stop (`won.bankDetailsTo`, four languages; buyer 6ff12c9) | 5.5″ with a 63-character test address: two lines, no lone "." |
+| — | Admin: no form to change a frozen order | Migration 046 and Change order ([above](#admin-change-order-migration-046)) | production, P1–P11 |
+
+<table>
+<tr><th>O-1 before (guard in dry run)</th><th>O-1 after</th><th>B-12 password</th><th>B-12 delete</th><th>W-7 alert</th><th>W-7 Settings</th></tr>
+<tr>
+<td><img src="app-test-2026-12/p8-o1-before.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-o1-after.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-b12-password-keyboard.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-b12-delete-keyboard.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-w7-camera-alert.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-w7-settings.jpg" width="120"></td>
+</tr>
+<tr><th>Reopened order</th><th>Bank e-mail (pixelated)</th><th colspan="4">Admin: Change order, production</th></tr>
+<tr>
+<td><img src="app-test-2026-12/p8-reopened-order.jpg" width="120"></td>
+<td><img src="app-test-2026-12/p8-bank-email.jpg" width="120"></td>
+<td colspan="4"><img src="app-test-2026-12/p8-admin-change-review.png" width="360"></td>
+</tr>
+</table>
+
+### Review of the follow-up
+
+Per Chase's review rule: stated before launch, **1 reviewer, ~150k tokens**, the uncommitted
+diff of the three repos only. It used **201,831 tokens** by the harness count (its own
+estimate: 125k). No security hole and no money bug. Acted on:
+- **Medium:** the app's cold-start fallback could store Hamburg over a remembered choice
+  (`loadInvoice()` marked every row as restored): it now returns the row and the fallback
+  checks `shipping_method`.
+- **Low:** the save key now covers the new order too (046 re-applied, negative control above);
+  "Verify payment received" pins the total; on a reload the web order page prefers the tab's
+  remembered choice over the URL's; SecureStore entries compact (8 orders, ~70 bytes each,
+  under the 2 KB value limit); the filter chip row guarded as well.
+- Its first finding, `app.json` `webUrl` pointing at the local web, was the test setting; it
+  was restored before every commit and OTA (the OTA script refuses a changed `app.json`).
+
 ## OTA updates
 
 Each was published with `expo.version` set to the runtime (policy `appVersion`), the
@@ -408,6 +520,8 @@ with `eas update:list --branch production` on 2026-12-15.
 | 15 Dec 10:53 | buyer | Order freeze (4b0f25b) | `43a6c945-feac-4201-a210-663c7bedc77b` | `fbad99dc-6406-4f42-975e-332676dfe47d` | `0778a890-5d2b-4930-a804-25384720c4fc` |
 | 15 Dec ~17:50 | buyer | Passes 5–7 (7180dce, fe78453) | `19dbf9b1-9c0e-468f-b58d-c4f62f2b9833` | `596659bd-c824-4629-8c65-a119dd0ef6e4` | `6124eb65-5f72-4a5f-bce7-0a62b3c8d8c4` |
 | 15 Dec ~18:00 | inspector | Passes 5–7 (afe5ea5, abd2970) | `5e202c26-127e-4fb9-81f2-0865141b69f7` | `1181418c-1a74-4836-988f-2c9719a9b40e` | `3a0e6a05-5f8e-4473-9b9a-cdf0675a93d2` |
+| 15 Dec ~20:25 | buyer | Open items: O-1, B-12, reopened order, long e-mail (6ff12c9) | `413ab358-118c-422f-9eea-65f74cb7883e` | `6e8f164a-6d9a-4753-bb7a-414056d57b97` | `8aaf854d-7f4c-4d35-bfe5-c797f14f3429` |
+| 15 Dec ~20:30 | inspector | W-7, Open Settings (f78e922) | `26ee923f-5842-46b6-aedd-8381b201a1fd` | `872c30fc-16a9-4c35-bae9-77478ef1aa9f` | `be480cc2-0fa6-4a8b-8d09-c8a9e04cd329` |
 
 The audit's own OTAs (13 Dec) are in [AUDIT_2026-12.md](AUDIT_2026-12.md).
 
@@ -423,6 +537,7 @@ back on cluster 7634664568297872568. Check grids are in [MIGRATIONS.md](../MIGRA
 | 043 | `043_invoice_shipping_port.sql` | Orders record the RoRo port (B-34) |
 | 044 | `044_vehicle_visibility_in_transit.sql` | Buyers keep seeing their car while picked up / in transit (B-41) |
 | 045 | `045_order_freeze_after_payment.sql` | Order frozen once payment is declared (B-53) |
+| 046 | `046_admin_change_order.sql` | Admins change a locked order from the order page, re-priced by the database (open item) |
 
 ## Needs a real iPhone
 
@@ -440,18 +555,22 @@ Testing was on Android in Expo Go, so these are unverified:
 
 ## Open items
 
-| # | App | What | Why open |
-|---|-----|------|----------|
-| O-1 | buyer | Taps in the marketplace were twice ignored after returning to the app, until a restart (13 Dec, also behind the filter-chip report B-17) | ~10 instrumented attempts on 14 Dec never reproduced it, so no guess was shipped. On 15 Dec one card tap after reopening the app was ignored once (the second tap worked); 5 more single-tap trials (3 × Home for 35 s, 2 × Back-exit) all opened the car. Lead: a ScrollView momentum that never ends (`disableScrollViewPanResponder` is the candidate fix) |
-| B-12 | buyer | On the 5.5″ phone the change-password and delete-account sheets pan with the keyboard (top of the sheet off screen; the delete button sits under the keyboard) | minor; both forms can be completed with the keyboard's Next/Go/✓ (B-43) |
-| W-7 | inspector | Camera permission denied: no shortcut to Settings | minor |
-| — | buyer | Reopening an unconfirmed order from Purchases starts at Hamburg / no TÜV instead of the vehicle-page choice (the web keeps it per tab) | minor |
-| — | web | `finalize.ts` logs "sent" even when no mail transport is configured | log line only |
-| — | buyer | With a long e-mail address the bank-details line wraps its final "." onto a line of its own | cosmetic |
-| — | admin web | No admin form to change a frozen order: the admin invoice page shows it read-only with "Verify payment received"; an admin changes it in the database (045 allows admins and direct sessions), keeping the amounts consistent | a "Change order" form is a new feature, not built unasked |
+None from testing. The seven items left after pass 7 were all fixed on the evening of
+15 Dec and checked on screen ([details](#the-seven-open-items)):
 
-Not changed: the home page's "OEM service history check" claim (already on the page, and
-outside Chase's 14 Dec decision on the home page claims), worth a look.
+| # | App | What | Status |
+|---|-----|------|--------|
+| O-1 | buyer | Taps in the marketplace ignored after returning to the app, until a restart (13 Dec, also behind the filter-chip report B-17) | Fixed: root cause found and reproduced (a Back/Home gesture during a fling leaves the ScrollView "still scrolling"); `scrollTapGuard` |
+| B-12 | buyer | Change-password and delete-account sheets pan with the keyboard on the 5.5″ phone | Fixed: the sheets scroll |
+| W-7 | inspector | Camera permission denied: no shortcut to Settings | Fixed: "Open Settings" |
+| — | buyer | Reopening an unconfirmed order from Purchases starts at Hamburg / no TÜV | Fixed: app and web remember the choice |
+| — | web | `finalize.ts` logs "sent" even when no mail transport is configured | Fixed: logs the real result |
+| — | buyer | A long e-mail address wraps the bank-details line's final "." onto its own line | Fixed: the address on its own line |
+| — | admin web | No admin form to change a frozen order | Built: migration 046 and "Change order" |
+
+Still to do, outside testing: the [real iPhone checks](#needs-a-real-iphone), and Simon's
+answer on the home page's "OEM service history check" claim (already on the page, outside
+Chase's 14 Dec decision on the home page claims; asked in the report for Simon).
 
 ## Test data and cleanup
 
@@ -486,6 +605,21 @@ outside Chase's 14 Dec decision on the home page claims), worth a look.
     false), so the next invoice is **XPC-2026-000001**.
   - Both emulators wiped of test files (Downloads, Pictures, temporary screenshots) and
     Expo Go's data; Expo Go's per-app language reset.
+- **15 Dec, evening** (follow-up): baseline read first, then the Admin and Storage APIs:
+  - Deleted: 3 test logins (buyer, admin, inspector on `@resend.dev` sinks), 10 test cars
+    and their listings, the purchase's bid row, invoice XPC-2026-000001, its payment proof
+    file, 5 notifications ("payment proof submitted": 4 had gone to the four real admin
+    accounts, in app only, 1 to the test admin) and the 4 `change_order` audit rows. No
+    e-mail was sent (e-mail log 0 before and after): the order was confirmed on the local
+    build, and the production steps were refusals and the admin change, which sends none.
+  - `invoice_number_seq` reset with the guarded `setval` (no invoice exists): (1, false),
+    next invoice **XPC-2026-000001**.
+  - Read back against the baseline, every count equal: the 15 original logins exactly (all
+    present, none other; newest account 7 Oct), 14 profiles, 0 vehicles, listings and
+    invoices, notifications 13, audit rows 6, Storage objects 41, KYC 2 + 2, e-mail log 0;
+    landing mode still on, market prices and bidding off.
+  - Emulator: Expo Go's data cleared (the deleted test sessions, the remembered order
+    choices), the camera permission restored, the helper scripts removed.
 - **Kept on purpose:**
   - The `recovery-20261213` bucket (35 files) and the `recovery_20261213_*` tables, the
     audit's backups (A-1, maintenance §5).
@@ -503,3 +637,7 @@ outside Chase's 14 Dec decision on the home page claims), worth a look.
     outside the repo, in both working folders and on both emulators, is deleted. The
     personas of passes 5–7 (Lena Fischer, Julien Moreau, Sofia Romano, Karim Nasser) are
     fictional too.
+  - The evening follow-up added nine (`p8-*`), each checked by eye: no password, bank
+    detail or invoice number; `p8-bank-email` shows the payment-instructions box (no bank
+    details are on that screen) with the test address pixelated. Its persona (Lea Brandt)
+    is fictional; the screenshots that showed the test password were deleted.
