@@ -18,6 +18,9 @@ export type VehicleStatus =
   | "paid"
   | "collected"
   | "shipped"
+  // The order lifecycle after a sale (sold -> picked_up -> in_transit -> delivered, 044).
+  | "picked_up"
+  | "in_transit"
   | "delivered";
 export type PhotoCategory =
   | "exterior" | "interior" | "engine" | "undercarriage" | "documents" | "damage" | "paint_thickness";

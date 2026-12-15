@@ -31,6 +31,8 @@ const STATUS_STYLE: Record<VehicleStatus, string> = {
   paid:                 "bg-success-50 text-success-700 ring-success-100",
   collected:            "bg-success-50 text-success-700 ring-success-100",
   shipped:              "bg-success-50 text-success-700 ring-success-100",
+  picked_up:            "bg-warning-50 text-warning-700 ring-warning-100",
+  in_transit:           "bg-warning-50 text-warning-700 ring-warning-100",
   delivered:            "bg-success-50 text-success-700 ring-success-100",
 };
 

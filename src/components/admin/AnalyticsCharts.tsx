@@ -31,7 +31,7 @@ export function RevenueByMonthChart({ data }: { data: { month: string; revenue: 
   return (
     <div className="rounded-2xl border border-grey-200 bg-white p-6 shadow-sm">
       <h3 className="mb-1 text-sm font-bold text-grey-900">Revenue</h3>
-      <p className="mb-4 text-xs text-grey-500">Monthly hammer + platform fee, last 6 months</p>
+      <p className="mb-4 text-xs text-grey-500">Monthly vehicle sales + platform fees, last 6 months</p>
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" vertical={false} />

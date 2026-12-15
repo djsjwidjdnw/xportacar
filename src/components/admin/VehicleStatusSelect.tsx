@@ -23,6 +23,8 @@ const OPTIONS: { value: VehicleStatus; label: string }[] = [
   { value: "paid",                 label: "Paid" },
   { value: "collected",            label: "Collected" },
   { value: "shipped",              label: "Shipped" },
+  { value: "picked_up",            label: "Picked up" },
+  { value: "in_transit",           label: "In transit" },
   { value: "delivered",            label: "Delivered" },
 ];
 
@@ -38,6 +40,14 @@ export function VehicleStatusSelect({
   const router = useRouter();
   const [status, setStatus] = useState<VehicleStatus>(currentStatus);
   const [isPending, startTransition] = useTransition();
+  // Follow the server's status: a lifecycle step (Mark as Picked Up / In
+  // Transit / Delivered) or another change refreshes the page, and this used
+  // to keep showing the status from when the page first loaded.
+  const [shownServerStatus, setShownServerStatus] = useState<VehicleStatus>(currentStatus);
+  if (currentStatus !== shownServerStatus) {
+    setShownServerStatus(currentStatus);
+    setStatus(currentStatus);
+  }
 
   const onChange = (next: VehicleStatus) => {
     const prev = status;

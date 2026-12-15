@@ -64,7 +64,7 @@ export default async function AdminInvoicesPage() {
                 <TableHead>Invoice</TableHead>
                 <TableHead className="hidden xl:table-cell">Vehicle</TableHead>
                 <TableHead className="hidden 2xl:table-cell">Buyer</TableHead>
-                <TableHead className="text-right">Hammer</TableHead>
+                <TableHead className="text-right">Vehicle price</TableHead>
                 <TableHead className="text-right">Fee</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Status</TableHead>

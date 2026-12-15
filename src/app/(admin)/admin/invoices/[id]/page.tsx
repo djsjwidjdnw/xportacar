@@ -193,14 +193,14 @@ export default async function AdminInvoiceDetailPage({
                     </p>
                   </>
                 )}
-                <p className="mt-1 text-xs text-grey-500">Winning hammer bid</p>
+                <p className="mt-1 text-xs text-grey-500">Vehicle price</p>
               </td>
               <td className="py-3 text-right tabular-nums">{formatEur(inv.amount_eur)}</td>
             </tr>
             <tr className="border-b border-grey-100">
               <td className="py-3">
                 <p className="font-medium">Platform fee</p>
-                <p className="text-xs text-grey-500">2.9% of hammer price</p>
+                <p className="text-xs text-grey-500">2.9% of the vehicle price</p>
               </td>
               <td className="py-3 text-right tabular-nums">{formatEur(inv.platform_fee_eur)}</td>
             </tr>
