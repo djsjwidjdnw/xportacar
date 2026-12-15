@@ -355,8 +355,9 @@ grant select, insert, update, delete on public.<table> to service_role;
   chasebitz0613+appreview@gmail.com) are kept for future reviews. Production has **no
   vehicles** now. Invoice numbering is at (1, false): the first real invoice is
   **XPC-2026-000001**; any test purchase consumes a number, so reset it again afterwards
-  while no invoice exists (re-checked 2026-12-15 after the app test: 0 vehicles,
-  0 invoices, next XPC-2026-000001). A future App Review needs a new demo listing.
+  while no invoice exists (re-checked 2026-12-15 after the app test's passes 5–7:
+  0 vehicles, 0 invoices, next XPC-2026-000001, the 15 original logins). A future App
+  Review needs a new demo listing.
 - **Landing mode stays ON** (`app_settings.landing_mode_enabled`) until Chase flips it.
 - **ReFit** (`C:\Users\chase\projects\hardware-memory`): its `eas.json` `ascApiKeyPath`
   still points at `C:\Users\chase\AuthKey_A29TQJT273.p8`, which was deleted on
@@ -392,8 +393,8 @@ What future work must know:
 
 Full log with every finding, screenshots, OTA IDs and open items:
 `docs/audit/APP_TEST_2026-12.md`. Both apps were tested on Android emulators (5.5″ and
-6.7″) in Expo Go, in all four languages, with the admin web alongside. What future work
-must know:
+6.7″) in Expo Go, in all four languages, with the admin web alongside: seven full passes,
+86 findings fixed, pass 7 found nothing. What future work must know:
 - **Order freeze (migration 045, Chase 2026-12-15):** once the buyer has declared payment
   (`invoices.payment_confirmed_at`, set by the payment-proof upload) on a confirmed order
   (`shipping_method` set), the buyer can't change shipping, port, address or TÜV.
@@ -404,6 +405,15 @@ must know:
   - An order never confirmed before payment was declared can be confirmed once.
   - Web and app show it read-only and enable "Confirm payment" only for a saved order.
   - `finalizeInvoiceAndEmail()` returns `code`, so callers translate refusals.
+  - **Declaring payment checks the order on screen** (P5-8): `orderKey()` (method, port,
+    TÜV, address, total) is in `src/lib/invoice/orderKey.ts` and the buyer app's
+    `src/lib/orderKey.ts`; the two must stay identical. The web's
+    `submitPaymentProofAction` and the app's proof sheet refuse with `ORDER_CHANGED` when
+    the stored order differs from the one shown when the dialog/sheet opened.
+- **Screens keep what they show when a refresh fails (offline):** order, Purchases,
+  Profile, marketplace (buyer); dashboard and Profile (inspector). Errors shown to users
+  are translated only (`errorText()` in both apps' `src/lib/errorText.ts`; offline:
+  `authErr.network`). Keep both rules in new screens.
 - **Migrations 041–045 applied:**
   - 041: KYC kept 5 years after deletion in `kyc_retained`, purged by the Edge Function
     `purge-kyc-retention`, cron job 5 at 03:41 UTC.
@@ -431,10 +441,13 @@ must know:
   - Afterwards, delete everything and read back.
   - Emulators `XPC_Small_5_5in` / `XPC_Large_6_7in` with Expo Go 54.0.8. Run one Metro at
     a time. Expo Go can't show RTL mirroring or push notifications.
+  - Typing into Android fields with adb: send the first character alone (the injected
+    SHIFT can lag after a focus change), and never pipe a running test script into
+    `Select-Object -First` (PowerShell stops it).
 - **Open (minor):** O-1 intermittent ignored taps (never reproduced), the change-password
-  sheet panning on a 5.5″ phone, no Settings shortcut after a denied camera permission,
-  a raw "Network request failed" in the inspector's upload alert, and three more listed in
-  the report.
+  and delete-account sheets panning on a 5.5″ phone, no Settings shortcut after a denied
+  camera permission, no admin form to change a frozen order (done in the database today),
+  and three more listed in the report.
 
 ## Market prices, UAE vs EU (built dormant 2026-10-15)
 

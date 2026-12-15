@@ -6,7 +6,8 @@ hands-on app testing on Android emulator" (Part A: seven approved follow-ups to
 large phone, fix at the source, re-run, commit, repeat passes until one finds nothing
 new). On 2026-12-15 Chase approved the one open decision, the order freeze (migration
 045, [below](#order-freeze-after-payment-045-2026-12-15)). One Claude session, no
-subagents.
+subagents. Later on 2026-12-15 a second brief ("finish everything") fixed the open W-20
+and ran passes 5, 6 and 7 until one found nothing ([below](#passes-57-15-dec)).
 
 Severity as in the audit: **High** (wrong money or documents, a broken core journey or
 lost data), **Medium** (wrong behaviour with a workaround), **Low** (polish).
@@ -19,17 +20,17 @@ in this report.
 
 - **Part A:** 7 of 7 done (migrations 041 and 042, DB maintenance, texts, German "Sie",
   invoice PDF, private seller documents).
-- **Part B:** four full passes on two emulators in English, German, French and Arabic,
-  with the admin web alongside. 68 findings fixed: 44 in the buyer table, 19 inspector, 5
-  web-only, and many fixes are shared between the apps and the web. Most were re-checked
-  on the emulator or the local web build; the commit messages record each check.
-  Migrations 043 and 044 came out of it. Pass 4 found one small issue, fixed. Two more
-  surfaced after the passes, in the A-7 document sweep and in re-testing that fix; both
-  are fixed and checked, but no fifth full pass was run.
+- **Part B:** seven full passes on two emulators in English, German, French and Arabic,
+  with the admin web alongside. **86 findings fixed:** 68 in passes 1 to 4 (44 in the
+  buyer table, 19 inspector, 5 web-only, many shared between the apps and the web), then
+  W-20 and 17 more in passes 5 and 6 ([P5-1…P5-13, P6-1…P6-4](#passes-57-15-dec)).
+  **Pass 7 found nothing.** Each fix was re-checked on the emulator or the local web
+  build; the commit messages record each check. Migrations 043 and 044 came out of
+  passes 1 to 4.
 - **Order freeze (045):** approved and done on 2026-12-15. Once the buyer declares payment,
   the order can no longer be changed except by an admin. This is enforced in the database
   and shown on the web and in the app.
-- **Shipped:** web via Vercel. Buyer app: 2 OTA releases × 3 runtimes. Inspector app: 2
+- **Shipped:** web via Vercel. Buyer app: 3 OTA releases × 3 runtimes. Inspector app: 3
   releases × 3 runtimes ([IDs](#ota-updates)). Edge Functions `purge-kyc-retention` (new)
   and `close-expired-auctions` were deployed.
 - **Open:** O-1 (an intermittent ignored-tap state, never reproduced) and six small items
@@ -82,6 +83,9 @@ in this report.
 | 3 | 14 Dec | English on the 5.5″, both apps, submit for listing | 2 findings (card separator, payment block on paid orders), fixed |
 | 4 | 14 Dec | English on the 5.5″: sort, watchlist, profile, password sheet, sign-out/in, registration, purchases, inspector dashboard, walk-in wizard, profile | 1 finding (current-password eye), fixed; nothing else |
 | — | 14 Dec | After the passes: A-7 sweep, then re-testing its fix | W-17 (retried documents to the public bucket), W-18 (Edit on listed cars), both fixed and checked on the emulator |
+| 5 | 15 Dec | 5.5″, English then German, hardest on the order freeze, port save, 36-hour banner, Confirm payment gate and offline errors: inspector sign-up to listing (offline photo, kill, resume), buyer sign-up with KYC, reject → re-send offline/online, buy, web and app on the same order, proof uploads, delivery steps, offline Watchlist/Profile/order/proof, password change | 13 findings (P5-1…P5-13), fixed, plus W-20 |
+| 6 | 15 Dec | 5.5″ German and French, then the 6.7″ in Arabic: inspector wizard in German (offline photo across a force-stop), buyer sign-up in French, verification while on the car page, the order guard on web and app in French/German/Arabic, too many files, password reset, account deletion; inspector offline dashboard and profile in Arabic | 4 findings (P6-1…P6-4), fixed |
+| 7 | 15 Dec | 6.7″ in English, full run of the three apps after the pass-6 fixes (inspector to listing, admin publish and lifecycle, buyer sign-up to deletion) | **nothing found** |
 
 Verified and fine without a fix (examples): a double tap on "Submit proof" submits once; a
 12 MB file is refused with a translated message; a HEIC photo arrives as JPEG (122,243
@@ -250,6 +254,54 @@ builds and is what shipped.
 </tr>
 </table>
 
+### Passes 5–7 (15 Dec)
+
+Commits: web e0d8a54, 25b4127 · buyer 7180dce, fe78453 · inspector afe5ea5, abd2970.
+All JS only (OTA). Every fix was checked on the emulator or the local web build.
+
+| # | Sev | App | Where | Finding | Fix |
+|---|-----|-----|-------|---------|-----|
+| W-20 | Low | inspector (and buyer, web) | Upload and submit errors | Raw English "Network request failed" or database text inside translated alerts | `errorText()` in both apps: translated text only; offline: "No internet connection. The photo stays on your device and is uploaded when you submit." The web's order-save messages are translated too |
+| P5-1 | Low | inspector | Sign-in, sign-up | E-mail placeholder was the real App Review login | `you@company.com`, as in the buyer app |
+| P5-2 | High | inspector | Wizard, offline photo | A photo taken offline was dropped from the draft on leaving the wizard or when the app was killed, although the alert says it stays on the device | pending captures kept in the draft, file checked on resume, uploaded at Submit |
+| P5-3 | Low | inspector | Wizard stepper (German, 5.5″) | "Überprüfung" broke mid-word | one line, shrinks to fit |
+| P5-4 | Medium | inspector | Resuming an assigned inspection online | The saved vehicle row loaded after the draft and overwrote typed values (trim, mileage, colour, market spec, price) | draft applied after the vehicle loads; autosave waits for it |
+| P5-5 | Low | inspector | Confirm dialogs | Cancel read "Cancel" in every language | translated |
+| P5-6 | Low | inspector | Profile role badge | Raw "Inspector" in every language | translated (as B-29 in the buyer app) |
+| P5-7 | Low | inspector | Change password | Fields not chained; Save under the keyboard | Next, Next, Go (as B-43) |
+| P5-8 | High | buyer app + web | One order on two screens | A change saved on one screen (web or app) was not picked up by the other, which kept calling its old order "saved" with Confirm payment enabled, so payment could be declared, freezing the order, against an order or total not on screen. The first guard compared with the refreshed state, so a refresh behind the open payment sheet (the file picker puts the app in the background) slipped through | both screens follow a stored change when they show the stored order; declaring payment sends the order seen when the payment sheet opened (`orderKey`: method, port, TÜV, address, total) and is refused with "Your order was changed in the meantime…" before anything is uploaded |
+| P5-9 | High | buyer app | Profile offline | A reload that failed (every visit) blanked the form and showed "KYC pending" for a verified buyer; saving that form online wiped name, company, country and phone | a failed reload keeps the screen; opened offline, Save loads the profile first and keeps what was typed; the KYC badge waits for a loaded profile |
+| P5-10 | Medium | inspector | Profile | Same blank-form risk when opened offline; a failed save said "Couldn't change your password" | as P5-9; "Couldn't save / Your details could not be saved" |
+| P5-11 | Low | buyer app | Payment proof sheet | The same file could be attached twice (the web skips it); a sixth file was dropped without a word | duplicates skipped; "Too many files" |
+| P5-12 | Medium | inspector | Dashboard offline | Every refresh without a connection emptied the dashboard: assigned inspections vanished ("No vehicles assigned"), completed went to 0, the greeting fell back to the e-mail | last lists and name kept, with "No connection. This is the last list that loaded; pull down to refresh." |
+| P5-13 | Medium | buyer app | Order and Purchases offline | A refresh without a connection lost the order's lock card (the 36-hour countdown came back) and emptied Purchases ("No purchases yet") | a failed refresh keeps the order; Purchases kept with "Couldn't refresh. Showing the last list loaded." |
+| P6-1 | Medium | buyer app | Car page, Buy | The verification status was read once when the page opened: a buyer approved meanwhile kept getting "Verification required" until leaving the car | Buy reads it again; offline says "No connection" |
+| P6-2 | Low | admin web | Invoice, list, Finance, Analytics | Every fixed-price sale called a "Winning hammer bid" / "Hammer" | neutral "Vehicle price" |
+| P6-3 | Medium | admin web | Vehicle, Current status | The status box kept the page-load status after Mark as Picked Up / In Transit / Delivered (badge "In Transit", box "picked_up"); picked_up and in_transit missing from the box, list badges and the status type | the box follows the server status; both statuses added |
+| P6-4 | Low | inspector | Profile opened offline | Stayed empty after the connection came back, until Save or a restart | reloads when shown again until loaded |
+
+Checked and not a finding: the inspector's damage sheet saves on Android Back (by design:
+the Back that hides the keyboard also reaches the sheet; Cancel discards); the
+account-deletion sheet closes on Back (a dismiss); a stale web tab that tries to save after
+payment was declared shows the translated lock message, then the locked view once its
+reload lands (seen after 6 s on the local build); a mirrored layout after leaving Arabic
+in Expo Go (store builds reload on a direction change; Expo Go can't). Harness lessons:
+adb's injected SHIFT can lag after a focus change and swap the first two letters' case,
+which explains a failed first sign-in in pass 5 (the typing helper now sends the first
+character alone), and a PowerShell `| Select-Object -First 1` on a running test script
+stops it after its first line (two admin "clicks" that did nothing).
+
+<table>
+<tr><th>P5-8 app (German)</th><th>P5-12 (German)</th><th>P5-11 (French)</th><th>Lock card, 6.7″ (Arabic)</th><th>P6-3 after</th></tr>
+<tr>
+<td><img src="app-test-2026-12/p5-order-changed-de.jpg" width="150"></td>
+<td><img src="app-test-2026-12/p5-inspector-offline-note-de.jpg" width="150"></td>
+<td><img src="app-test-2026-12/p5-too-many-files-fr.jpg" width="150"></td>
+<td><img src="app-test-2026-12/p6-order-locked-ar-large.jpg" width="150"></td>
+<td><img src="app-test-2026-12/p6-admin-status-box.png" width="190"></td>
+</tr>
+</table>
+
 ## Order freeze after payment (045, 2026-12-15)
 
 **Decision (Chase, 15 Dec):** freeze the order once the buyer declares payment. After that,
@@ -290,6 +342,10 @@ app that happens when the buyer submits payment proof (`submitPaymentProofAction
   - If payment was declared elsewhere while the screen was open, "Confirm order" gets
     `ORDER_LOCKED`; the app shows "Order locked" and reloads the stored order.
   - A frozen order always shows what the database holds.
+- **Passes 5–6 (P5-8, web e0d8a54, buyer 7180dce):** declaring payment, which freezes the
+  order, now checks it is the order the buyer saw when the payment dialog or sheet
+  opened, and refuses with "Your order was changed in the meantime…" when the other
+  screen changed it. Both screens follow a stored change when they show the stored order.
   - Strings in EN/DE/FR/AR. JS only, OTA to 1.0.2, 1.0.1, 1.0.0.
 
 **Proof**
@@ -350,6 +406,8 @@ with `eas update:list --branch production` on 2026-12-15.
 | 14 Dec 22:28 | inspector | App test, release 1 (up to ef2eeb6) | `4a7635d8-3436-4358-852a-c357b94cbc00` | `4589d26f-b6bd-4eb2-b98e-6a154f2a463f` | `4cda4a87-f842-4d71-993a-e3a4008bac68` |
 | 14 Dec 22:40 | inspector | Release 2, replaces 1 (95cd52a, 3a06255). Release 1 carried W-17's public-bucket retry for under an hour; the sweep found only the test car's file | `eb35c37d-6726-4827-ad72-620a413e47bc` | `4ef9b4d0-73cd-4d30-a98a-e358d2feee0f` | `67be0b57-b140-4274-afbc-ea5870271f6e` |
 | 15 Dec 10:53 | buyer | Order freeze (4b0f25b) | `43a6c945-feac-4201-a210-663c7bedc77b` | `fbad99dc-6406-4f42-975e-332676dfe47d` | `0778a890-5d2b-4930-a804-25384720c4fc` |
+| 15 Dec ~17:50 | buyer | Passes 5–7 (7180dce, fe78453) | `19dbf9b1-9c0e-468f-b58d-c4f62f2b9833` | `596659bd-c824-4629-8c65-a119dd0ef6e4` | `6124eb65-5f72-4a5f-bce7-0a62b3c8d8c4` |
+| 15 Dec ~18:00 | inspector | Passes 5–7 (afe5ea5, abd2970) | `5e202c26-127e-4fb9-81f2-0865141b69f7` | `1181418c-1a74-4836-988f-2c9719a9b40e` | `3a0e6a05-5f8e-4473-9b9a-cdf0675a93d2` |
 
 The audit's own OTAs (13 Dec) are in [AUDIT_2026-12.md](AUDIT_2026-12.md).
 
@@ -384,13 +442,13 @@ Testing was on Android in Expo Go, so these are unverified:
 
 | # | App | What | Why open |
 |---|-----|------|----------|
-| O-1 | buyer | Taps in the marketplace were twice ignored after returning to the app, until a restart (13 Dec, also behind the filter-chip report B-17) | ~10 instrumented attempts on 14 Dec never reproduced it, so no guess was shipped. Lead: a ScrollView momentum that never ends (`disableScrollViewPanResponder` is the candidate fix) |
-| B-12 | buyer | On the 5.5″ phone the change-password sheet pans with the keyboard (title and top field go off screen) | minor; the form can be completed with Next/Go (B-43) |
+| O-1 | buyer | Taps in the marketplace were twice ignored after returning to the app, until a restart (13 Dec, also behind the filter-chip report B-17) | ~10 instrumented attempts on 14 Dec never reproduced it, so no guess was shipped. On 15 Dec one card tap after reopening the app was ignored once (the second tap worked); 5 more single-tap trials (3 × Home for 35 s, 2 × Back-exit) all opened the car. Lead: a ScrollView momentum that never ends (`disableScrollViewPanResponder` is the candidate fix) |
+| B-12 | buyer | On the 5.5″ phone the change-password and delete-account sheets pan with the keyboard (top of the sheet off screen; the delete button sits under the keyboard) | minor; both forms can be completed with the keyboard's Next/Go/✓ (B-43) |
 | W-7 | inspector | Camera permission denied: no shortcut to Settings | minor |
-| W-20 | inspector | The upload-failure alert shows the raw English "Network request failed" inside the translated dialog (seen in French) | found while preparing this report; minor |
 | — | buyer | Reopening an unconfirmed order from Purchases starts at Hamburg / no TÜV instead of the vehicle-page choice (the web keeps it per tab) | minor |
 | — | web | `finalize.ts` logs "sent" even when no mail transport is configured | log line only |
 | — | buyer | With a long e-mail address the bank-details line wraps its final "." onto a line of its own | cosmetic |
+| — | admin web | No admin form to change a frozen order: the admin invoice page shows it read-only with "Verify payment received"; an admin changes it in the database (045 allows admins and direct sessions), keeping the amounts consistent | a "Change order" form is a new feature, not built unasked |
 
 Not changed: the home page's "OEM service history check" claim (already on the page, and
 outside Chase's 14 Dec decision on the home page claims), worth a look.
@@ -412,6 +470,22 @@ outside Chase's 14 Dec decision on the home page claims), worth a look.
     since 13 Dec.
   - `invoice_number_seq` (1, false), confirmed with a guarded `setval`: the next invoice is
     **XPC-2026-000001**.
+- **15 Dec** (passes 5–7), one rehearsed transaction (fingerprint check, exactly 3 test
+  logins, no car older than the test day) plus the Storage and Admin APIs:
+  - Deleted: 11 cars (3 inspected in the apps, 8 seeded) with their listings, photos,
+    damages, paint readings and status events; 7 invoices (XPC-2026-000001…000007); 163
+    Storage files (photos, seller documents, payment proofs, KYC files, an inspector ID
+    photo); 3 test logins (2 more had deleted themselves in the app).
+  - Also deleted: 55 test notifications (40 had gone to the four real admin accounts, in
+    app only), 14 admin-audit rows, the 2 `kyc_retained` records from the in-app
+    deletions, 1 inspector application, 4 KYC submissions, 2 e-mail-log rows.
+  - Read back: 0 vehicles, listings, invoices, photos, damages, paint readings and events;
+    notifications 13, `kyc_retained` 2 and KYC submissions 2, as before; no Storage object
+    and no notification or audit row from 15 Dec; the 15 original logins exactly (14
+    profiles: one login from 7 May 2026 has none, unchanged); `invoice_number_seq` (1,
+    false), so the next invoice is **XPC-2026-000001**.
+  - Both emulators wiped of test files (Downloads, Pictures, temporary screenshots) and
+    Expo Go's data; Expo Go's per-app language reset.
 - **Kept on purpose:**
   - The `recovery-20261213` bucket (35 files) and the `recovery_20261213_*` tables, the
     audit's backups (A-1, maintenance §5).
@@ -424,3 +498,8 @@ outside Chase's 14 Dec decision on the home page claims), worth a look.
   - No invoice PDF or bank-details screen is included.
   - The personas (Lena Hoffmann, Jonas Weber, Omar Haddad, QA Admin, ZZ Test 045) are
     fictional, and all amounts are test purchases.
+  - Passes 5–7 took about 400 more. Five were added (`p5-*`, `p6-*`), each checked by eye:
+    no e-mail address, password, bank detail or invoice number. Every other screenshot
+    outside the repo, in both working folders and on both emulators, is deleted. The
+    personas of passes 5–7 (Lena Fischer, Julien Moreau, Sofia Romano, Karim Nasser) are
+    fictional too.
