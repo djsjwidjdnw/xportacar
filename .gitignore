@@ -53,3 +53,7 @@ supabase/.branches/
 
 # eas.json belongs in the mobile repos, not this Next.js/Vercel app
 eas.json
+
+# Report generator (docs/reports/build.py): local font copy and Python cache
+docs/reports/fonts/
+docs/reports/__pycache__/
