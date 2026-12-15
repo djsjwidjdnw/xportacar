@@ -355,7 +355,8 @@ grant select, insert, update, delete on public.<table> to service_role;
   chasebitz0613+appreview@gmail.com) are kept for future reviews. Production has **no
   vehicles** now. Invoice numbering is at (1, false): the first real invoice is
   **XPC-2026-000001**; any test purchase consumes a number, so reset it again afterwards
-  while no invoice exists. A future App Review needs a new demo listing.
+  while no invoice exists (re-checked 2026-12-15 after the app test: 0 vehicles,
+  0 invoices, next XPC-2026-000001). A future App Review needs a new demo listing.
 - **Landing mode stays ON** (`app_settings.landing_mode_enabled`) until Chase flips it.
 - **ReFit** (`C:\Users\chase\projects\hardware-memory`): its `eas.json` `ascApiKeyPath`
   still points at `C:\Users\chase\AuthKey_A29TQJT273.p8`, which was deleted on
@@ -365,9 +366,10 @@ grant select, insert, update, delete on public.<table> to service_role;
 
 Full log, with every finding, fix, commit and check: `docs/audit/AUDIT_2026-12.md`.
 What future work must know:
-- **Pricing lives in two places that must move together:** `src/lib/distance.ts`
+- **Pricing lives in three places that must move together:** `src/lib/distance.ts`
   (`PLATFORM_FEE_PCT` 2.9%, `PORT_FLAT_EUR` €4,500, `DOOR_PER_KM_EUR` €3.50, `TUV_EUR`
-  €3,570) and the SQL `finalize_my_invoice()` (032/038), which prices every invoice.
+  €3,570), the buyer app's `src/lib/distance.ts` (same constants, used for its estimates)
+  and the SQL `finalize_my_invoice()` (032/038/043/045), which prices every invoice.
   `shipping_rates` only supplies the RoRo port list and transit days (prices in that
   table are ignored; /admin/settings shows prices read-only). No warehouse pickup or
   container option exists.
@@ -380,11 +382,59 @@ What future work must know:
 - **Edge Functions:** `valuation-proxy` deleted (2026-12-13); `vin-decoder-proxy` answers
   inspectors/admins only and caps paid Vincario lookups at `VINCARIO_DAILY_CAP` (default
   20 per 24 h).
-- **Waiting for Chase:** `docs/audit/2026-12_DB_MAINTENANCE_FOR_CHASE.sql` (pg_net and
-  cron-history bloat behind the Nov–Dec timeouts); Terms §7/§8 and the App Store
-  description still offer warehouse pickup / container shipping; About page claims market
-  benchmarking while market prices are off; KYC retention (privacy policy says 5 years,
-  account deletion removes KYC rows).
+- **The audit's open items are done** (follow-up Part A, 13 Dec, approved by Chase): DB
+  maintenance run (pg_net 119 MB → 1.6 MB, cron history 146,401 → 6,057 rows, daily
+  cleanup job 4), Terms §7/§8, help and the App Store text (saved in
+  `docs/app-store/*-metadata.md` for the next version, not submitted) offer only RoRo to a
+  listed port or door-to-door, About pricing claim reworded, KYC retention (041).
+
+## App test + order freeze — December 2026 (13–15 Dec)
+
+Full log with every finding, screenshots, OTA IDs and open items:
+`docs/audit/APP_TEST_2026-12.md`. Both apps were tested on Android emulators (5.5″ and
+6.7″) in Expo Go, in all four languages, with the admin web alongside. What future work
+must know:
+- **Order freeze (migration 045, Chase 2026-12-15):** once the buyer has declared payment
+  (`invoices.payment_confirmed_at`, set by the payment-proof upload) on a confirmed order
+  (`shipping_method` set), the buyer can't change shipping, port, address or TÜV.
+  - `finalize_my_invoice()` answers `ORDER_LOCKED`, and the trigger
+    `trg_invoices_order_freeze` refuses order changes except from admins
+    (`is_admin(auth.uid())`), the service role and direct database sessions.
+  - Admins change a frozen order directly (and must keep the amounts consistent).
+  - An order never confirmed before payment was declared can be confirmed once.
+  - Web and app show it read-only and enable "Confirm payment" only for a saved order.
+  - `finalizeInvoiceAndEmail()` returns `code`, so callers translate refusals.
+- **Migrations 041–045 applied:**
+  - 041: KYC kept 5 years after deletion in `kyc_retained`, purged by the Edge Function
+    `purge-kyc-retention`, cron job 5 at 03:41 UTC.
+  - 042: seller documents in the private `vehicle-documents` bucket (the inspector app
+    uploads there; galleries leave documents out; admins get signed URLs).
+  - 043: `invoices.shipping_port`.
+  - 044: buyers see their car while `picked_up` / `in_transit`.
+  - 045: the order freeze.
+  - Check grids are in `docs/MIGRATIONS.md`.
+- **Cron jobs:**
+  1. close-expired-auctions
+  2. notify-watchlist-matches
+  3. notify-auctions-ending-soon
+  4. cron-history-cleanup (03:17 UTC, history older than 7 days)
+  5. purge-kyc-retention
+- **Notifications are written in the recipient's language:** `src/lib/notifications/copy.ts`
+  reads the web's `notif.*` keys. Admin-facing notifications stay English.
+- **The vehicle page's total estimate includes the 2.9% fee** (web and app), like the
+  invoice. Home page claims: no escrow, ports counted from `src/lib/ports.ts` (6), no
+  "200-point inspection".
+- **Testing route that sends nothing:**
+  - A local `next start` against production (no `RESEND_API_KEY` in `.env.local`).
+  - Test accounts created with the Admin API on `delivered+…@resend.dev` sink addresses.
+  - Explicit `invoice_number` values on fixtures, so `invoice_number_seq` is never used.
+  - Afterwards, delete everything and read back.
+  - Emulators `XPC_Small_5_5in` / `XPC_Large_6_7in` with Expo Go 54.0.8. Run one Metro at
+    a time. Expo Go can't show RTL mirroring or push notifications.
+- **Open (minor):** O-1 intermittent ignored taps (never reproduced), the change-password
+  sheet panning on a 5.5″ phone, no Settings shortcut after a denied camera permission,
+  a raw "Network request failed" in the inspector's upload alert, and three more listed in
+  the report.
 
 ## Market prices, UAE vs EU (built dormant 2026-10-15)
 
