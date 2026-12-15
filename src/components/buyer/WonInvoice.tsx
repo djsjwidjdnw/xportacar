@@ -9,11 +9,14 @@
 // in src/lib/distance.ts), and once the buyer has confirmed, the page starts
 // from the STORED order (method, address, extras, totals) — so the page, the
 // PDF, the email and the database show the same figures, including after a
-// reload. A paid or cancelled invoice can no longer be changed.
+// reload. A paid or cancelled invoice can no longer be changed, and neither can
+// a confirmed order once the buyer has declared payment (migration 045: the
+// database refuses with ORDER_LOCKED; admins can still edit it). Payment can
+// only be declared once the order on screen is confirmed.
 
 import { useEffect, useMemo, useState, useTransition, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CheckCircle2, Clock, Download, Eye, Mail, MapPin, Receipt } from "lucide-react";
+import { Building2, CheckCircle2, Clock, Download, Eye, Lock, Mail, MapPin, Receipt } from "lucide-react";
 
 import { CurrencyPills } from "@/components/buyer/CurrencyPills";
 import { CustomsDisclaimer } from "@/components/shared/CustomsDisclaimer";
@@ -62,6 +65,13 @@ function addWorkingDays(from: Date, n: number): Date {
 
 const isTuvExtra = (name: string) => /t[üu]v|german registration/i.test(name);
 
+/** The choice the database holds for a confirmed order. */
+function storedChoiceOf(stored: StoredOrder): ShippingChoice {
+  return {
+    method: stored.shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port: stored.shippingPort ?? "Hamburg" },
+    tuv: stored.extras.some((e) => isTuvExtra(e.name)),
+  };
+}
 
 const noopSubscribe = () => () => {};
 export function WonInvoice({
@@ -96,10 +106,7 @@ export function WonInvoice({
   const storedTuv = (stored?.extras ?? []).some((e) => isTuvExtra(e.name));
   const [shipping, setShipping] = useState<ShippingChoice>(() => (
     stored?.shippingMethod
-      ? {
-          method: stored.shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port: stored.shippingPort ?? "Hamburg" },
-          tuv: storedTuv,
-        }
+      ? storedChoiceOf(stored)
       : initialChoice ?? { method: { kind: "port", port: "Hamburg" }, tuv: false }
   ));
   const [address, setAddress] = useState<DeliveryAddress>(stored?.address ?? EMPTY_DELIVERY_ADDRESS);
@@ -117,6 +124,14 @@ export function WonInvoice({
 
   const locked = !!stored && stored.status !== "pending";
   const confirmed = !!confirmedAtIso;
+  // Payment declared on a confirmed order: frozen for the buyer (045). An order
+  // that was never confirmed can still be confirmed once (the database allows it).
+  const frozen = !locked && confirmed && !!stored?.shippingMethod;
+  // Paid, cancelled or frozen: show the order the database holds, not the
+  // selection state (which could hold an unsaved change from before).
+  const fixed = (locked || frozen) && !!stored?.shippingMethod;
+  const view: ShippingChoice = fixed && stored ? storedChoiceOf(stored) : shipping;
+  const viewAddress: DeliveryAddress = fixed ? (stored?.address ?? EMPTY_DELIVERY_ADDRESS) : address;
   const createdAt = useMemo(() => (createdAtIso ? new Date(createdAtIso) : new Date()), [createdAtIso]);
   const confirmDeadline = useMemo(
     () => new Date(createdAt.getTime() + CONFIRM_WINDOW_HOURS * 3600_000),
@@ -142,30 +157,34 @@ export function WonInvoice({
   };
 
   // Same pricing as the server (serverShippingEur = port of finalize_my_invoice).
-  const isDoor = shipping.method.kind === "door";
+  const isDoor = view.method.kind === "door";
   const priced = serverShippingEur(isDoor ? "door_to_door" : "standard", {
-    lat: address.lat, lon: address.lon, country: address.country, city: address.city,
+    lat: viewAddress.lat, lon: viewAddress.lon, country: viewAddress.country, city: viewAddress.city,
   });
   const vehicleEur = stored?.amountEur ?? hammerEur;
   const feeEur = stored?.feeEur ?? Math.round(vehicleEur * PLATFORM_FEE_PCT * 100) / 100;
   const methodEur = priced.eur;
   const distanceKm = priced.distanceKm;
-  const tuvEur = shipping.tuv ? TUV_EUR : 0;
+  const tuvEur = view.tuv ? TUV_EUR : 0;
   const totalEur = Math.round((vehicleEur + feeEur + methodEur + tuvEur) * 100) / 100;
 
-  // Does the selection on screen match what the database holds?
+  // Does the selection on screen match what the database holds? (The port
+  // counts too: a port-only change used to read as "saved" and could not be
+  // saved.)
   const sameAddress = (a: DeliveryAddress | null, b: DeliveryAddress) =>
     !!a && a.line1 === b.line1 && a.line2 === b.line2 && a.city === b.city &&
     a.postalCode === b.postalCode && a.country === b.country;
   const savedSelection = !!stored?.shippingMethod &&
-    stored.shippingMethod === (isDoor ? "door_to_door" : "standard") &&
+    stored.shippingMethod === (shipping.method.kind === "door" ? "door_to_door" : "standard") &&
+    (shipping.method.kind === "door" ||
+      (stored.shippingPort ?? "Hamburg").toLowerCase() === shipping.method.port.toLowerCase()) &&
     storedTuv === shipping.tuv &&
-    (!isDoor || sameAddress(stored.address, address));
+    (shipping.method.kind !== "door" || sameAddress(stored.address, address));
 
   const extras = shipping.tuv ? [{ name: "German Registration (TÜV)", price_eur: TUV_EUR }] : [];
 
   const saveOrder = () => {
-    if (!invoiceId || locked) return;
+    if (!invoiceId || locked || frozen) return;
     if (isDoor && (!address.line1.trim() || !address.city.trim() || !address.postalCode.trim() || !address.country.trim())) {
       toast.err(t("addressIncompleteTitle"), t("addressIncompleteBody"));
       return;
@@ -193,7 +212,12 @@ export function WonInvoice({
         } : {}),
         extras,
       });
-      if (!res.ok) { toast.err(t("saveFailed"), res.error ?? t("tryAgain")); return; }
+      if (!res.ok) {
+        toast.err(t("saveFailed"), res.error ?? t("tryAgain"));
+        // Payment was declared elsewhere (the app, another tab): show the frozen order.
+        if (res.code === "ORDER_LOCKED") router.refresh();
+        return;
+      }
       toast.ok(t("savedTitle"), t("savedBody"));
       router.refresh(); // reload the stored order (amounts as the database holds them)
     });
@@ -208,7 +232,12 @@ export function WonInvoice({
 
   const shippingLine = isDoor
     ? ts("doorLine", { km: distanceKm ?? 0 })
-    : describeMethod(shipping.method, ts);
+    : describeMethod(view.method, ts);
+  const viewAddressLine = isDoor
+    ? [viewAddress.line1, viewAddress.line2, [viewAddress.postalCode, viewAddress.city].filter(Boolean).join(" "),
+       viewAddress.country ? regionName(viewAddress.country, locale) : ""]
+        .map((s) => s.trim()).filter(Boolean).join(", ")
+    : "";
 
   return (
     <div className="space-y-6">
@@ -230,7 +259,11 @@ export function WonInvoice({
                   <p className="mt-1 text-lg font-extrabold text-grey-900">{formatDeadline(confirmDeadline)}</p>
                   <p className="mt-1 text-sm font-semibold text-warning-700">{formatRemaining(confirmDeadline)}</p>
                   <p className="mt-2 text-sm text-grey-700">{t("confirmBody", { days: PAYMENT_WORKING_DAYS })}</p>
-                  {invoiceId && <PaymentProofDialog invoiceId={invoiceId} />}
+                  {/* Declaring payment freezes the order (045): confirm it first. */}
+                  {invoiceId && <PaymentProofDialog invoiceId={invoiceId} disabled={!savedSelection} />}
+                  {invoiceId && !savedSelection && (
+                    <p className="mt-2 text-xs font-semibold text-warning-700">{t("confirmOrderFirst")}</p>
+                  )}
                 </>
               )}
             </div>
@@ -273,7 +306,7 @@ export function WonInvoice({
       )}
 
       {/* Shipping selector — drives the invoice total below */}
-      {!locked && (
+      {!locked && !frozen && (
         <ShippingOptions
           vehicleId="won-invoice"
           vehiclePriceEur={vehicleEur}
@@ -284,8 +317,29 @@ export function WonInvoice({
         />
       )}
 
+      {/* Payment declared: the order can no longer be changed here (045). */}
+      {frozen && (
+        <section className="rounded-2xl border border-grey-200 bg-white p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-grey-50 text-grey-600 ring-1 ring-grey-200">
+              <Lock className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-grey-900">{t("lockedTitle")}</h3>
+              <p className="mt-1 text-sm text-grey-700">{t("lockedBody")}</p>
+              {viewAddressLine && (
+                <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-grey-800">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-brand-600" />
+                  <span>{viewAddressLine}</span>
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Door-to-door delivery address → distance-based pricing */}
-      {isDoor && !locked && (
+      {isDoor && !locked && !frozen && (
         <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-5">
           <div className="flex items-center gap-2">
             <MapPin className="size-4 text-brand-600" />
@@ -333,7 +387,7 @@ export function WonInvoice({
           <LineItem label={tPurchase("vehiclePrice")} value={format(vehicleEur)} />
           <LineItem label={t("platformFee")} value={format(feeEur)} />
           <LineItem label={shippingLine} value={format(methodEur)} sub={t("selectedDelivery")} />
-          {shipping.tuv && (
+          {view.tuv && (
             <LineItem label={ts("tuvTitle")} value={format(tuvEur)} sub={t("addOnService")} />
           )}
         </div>
@@ -344,7 +398,7 @@ export function WonInvoice({
         </div>
 
         {/* Confirm the shipping + extras selection onto the invoice (durable). */}
-        {invoiceId && !locked && (
+        {invoiceId && !locked && !frozen && (
           <>
             <button
               onClick={saveOrder}

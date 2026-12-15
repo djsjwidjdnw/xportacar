@@ -14,8 +14,9 @@ import { serverShippingEur, serverPriceExtras } from "@/lib/distance";
 // `db` is an RLS-scoped client authenticated AS THE BUYER (cookie session on web,
 // bearer token on mobile). Buyers cannot UPDATE invoices (migration 032): the
 // write goes through the SECURITY DEFINER RPC finalize_my_invoice(), which only
-// touches the caller's own PENDING invoice and prices everything in the database
-// (total = hammer + 2.9% fee + shipping + extras). Only the buyer's choices are
+// touches the caller's own PENDING invoice, refuses once the buyer has declared
+// payment on a confirmed order (ORDER_LOCKED, migration 045) and prices everything
+// in the database (total = hammer + 2.9% fee + shipping + extras). Only the buyer's choices are
 // sent — never an amount — and the email uses the amounts the database stored.
 // Email is best-effort.
 
@@ -38,6 +39,8 @@ const RPC_ERRORS: Record<string, string> = {
   AUTH_REQUIRED: "Sign in to confirm your order.",
   INVOICE_NOT_FOUND: "Invoice not found.",
   INVOICE_NOT_PENDING: "This invoice can no longer be changed.",
+  // 045: payment declared on a confirmed order — only an admin can change it.
+  ORDER_LOCKED: "This order is locked because payment has been confirmed. Contact us to change shipping, port or German registration (TÜV).",
 };
 
 const finiteOrNull = (v: number | null | undefined) =>
@@ -63,7 +66,7 @@ export interface FinalizeInvoiceInput {
 export async function finalizeInvoiceAndEmail(
   db: SupabaseClient,
   input: FinalizeInvoiceInput,
-): Promise<{ ok: boolean; error?: string; totalEur?: number; pdfUrl?: string }> {
+): Promise<{ ok: boolean; error?: string; code?: string; totalEur?: number; pdfUrl?: string }> {
   const { data: inv } = await db
     .from("invoices")
     .select(
@@ -90,7 +93,12 @@ export async function finalizeInvoiceAndEmail(
     p_extras: (Array.isArray(input.extras) ? input.extras : []).map((e) => ({ name: String(e?.name ?? "") })),
     p_port: input.shippingMethod === "standard" ? input.shippingPort?.trim() || null : null,
   });
-  if (error) return { ok: false, error: RPC_ERRORS[error.message] ?? error.message };
+  // `code` lets callers (web action, buyer app via /api/invoice/[id]/finalize)
+  // show their own translated text for a known refusal such as ORDER_LOCKED.
+  if (error) {
+    const code = error.message in RPC_ERRORS ? error.message : undefined;
+    return { ok: false, error: RPC_ERRORS[error.message] ?? error.message, code };
+  }
   const f = stored as FinalizedInvoice;
   const shippingEur = Number(f.shipping_eur);
   const shippingDistanceKm = f.shipping_distance_km;

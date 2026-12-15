@@ -22,7 +22,12 @@ function fmtSize(b: number) {
   return b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function PaymentProofDialog({ invoiceId }: { invoiceId: string }) {
+/**
+ * `disabled`: the order details on screen are not confirmed yet. Submitting
+ * proof declares payment, which freezes the order (migration 045), so the
+ * buyer confirms the order — and with it the invoice total — first.
+ */
+export function PaymentProofDialog({ invoiceId, disabled = false }: { invoiceId: string; disabled?: boolean }) {
   const t = useTranslations("proof");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -66,8 +71,8 @@ export function PaymentProofDialog({ invoiceId }: { invoiceId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={
-        <Button className="mt-4 h-11">
+      <DialogTrigger disabled={disabled} render={
+        <Button className="mt-4 h-11" disabled={disabled}>
           <CheckCircle2 className="size-4" />
           {t("open")}
         </Button>

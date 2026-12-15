@@ -258,7 +258,7 @@ export async function finalizeInvoiceShippingAction(input: {
   shippingLongitude?: number | null;
   extras?: { name: string; price_eur: number }[];
   shippingPort?: string | null;
-}): Promise<{ ok: boolean; error?: string; totalEur?: number }> {
+}): Promise<{ ok: boolean; error?: string; code?: string; totalEur?: number }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in to confirm your order." };
@@ -287,7 +287,14 @@ export async function finalizeInvoiceShippingAction(input: {
     shippingLongitude: input.shippingLongitude,
     extras: input.extras,
   });
-  if (!res.ok) return { ok: false, error: res.error };
+  if (!res.ok) {
+    // Payment already declared (045): the order is frozen; say so in the buyer's language.
+    if (res.code === "ORDER_LOCKED") {
+      const t = await getTranslations("invoice");
+      return { ok: false, error: t("lockedError"), code: res.code };
+    }
+    return { ok: false, error: res.error, code: res.code };
+  }
 
   revalidatePath("/dashboard");
   return { ok: true, totalEur: res.totalEur };
