@@ -847,6 +847,9 @@
     "lockedTitle": "Bestelldetails gesperrt",
     "lockedBody": "Sie haben die Zahlung bestätigt, daher können Versand, Hafen und deutsche Zulassung (TÜV) hier nicht mehr geändert werden. Kontaktieren Sie uns, wenn etwas geändert werden muss.",
     "lockedError": "Diese Bestellung ist gesperrt, weil Sie die Zahlung bestätigt haben. Kontaktieren Sie uns, um Versand, Hafen oder deutsche Zulassung (TÜV) zu ändern.",
+    "errSignIn": "Melden Sie sich an, um Ihre Bestellung zu bestätigen.",
+    "errNotFound": "Wir konnten diese Bestellung nicht finden.",
+    "errNotOpen": "Diese Bestellung ist abgeschlossen und kann nicht mehr geändert werden.",
     "savedTitle": "Bestelldetails gespeichert",
     "savedBody": "Versand und Zusatzleistungen sind auf der Rechnung bestätigt. Wir haben sie Ihnen per E-Mail geschickt.",
     "saveFailed": "Bestellung konnte nicht gespeichert werden",
@@ -910,7 +913,8 @@
     "submittedBody": "Unser Team prüft den Eingang. Sie haben jetzt 5 Werktage für die Überweisung.",
     "errSignIn": "Melden Sie sich an, um einen Zahlungsnachweis einzureichen.",
     "errNotFound": "Rechnung nicht gefunden.",
-    "errNotOpen": "Diese Rechnung ist nicht mehr offen – die Zahlung wurde bereits bestätigt."
+    "errNotOpen": "Diese Rechnung ist nicht mehr offen – die Zahlung wurde bereits bestätigt.",
+    "orderChanged": "Ihre Bestellung wurde inzwischen geändert, zum Beispiel in der App. Prüfen Sie die Bestelldetails unten und bestätigen Sie die Zahlung dann erneut."
   },
   "enums": {
     "fuel": {

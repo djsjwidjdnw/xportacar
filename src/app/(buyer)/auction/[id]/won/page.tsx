@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PayNowButton } from "@/components/buyer/PayNowButton";
 import { WonInvoice, type StoredOrder } from "@/components/buyer/WonInvoice";
 import { signedInvoicePdfUrl } from "@/lib/invoice/signedUrl";
+import { orderKey } from "@/lib/invoice/orderKey";
 import {
   StatusTimeline,
   TIMELINE_STEPS,
@@ -241,6 +242,7 @@ export default async function AuctionWonPage({
             createdAtIso={invoice?.created_at ?? null}
             confirmedAtIso={invoice?.payment_confirmed_at ?? null}
             stored={stored}
+            orderKey={invoice ? orderKey(invoice) : null}
             initialChoice={initialChoice}
             sharePdfUrl={sharePdfUrl}
             delivered={v.status === "delivered"}

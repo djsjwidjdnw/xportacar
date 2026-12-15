@@ -847,6 +847,9 @@
     "lockedTitle": "Order details locked",
     "lockedBody": "You've confirmed payment, so shipping, port and German registration (TÜV) can no longer be changed here. Contact us if something needs to change.",
     "lockedError": "This order is locked because you've confirmed payment. Contact us to change shipping, port or German registration (TÜV).",
+    "errSignIn": "Sign in to confirm your order.",
+    "errNotFound": "We couldn't find this order.",
+    "errNotOpen": "This order is closed and can no longer be changed.",
     "savedTitle": "Order details saved",
     "savedBody": "Your shipping and extras are confirmed on the invoice. We've emailed it to you.",
     "saveFailed": "Couldn't save the order",
@@ -910,7 +913,8 @@
     "submittedBody": "Our team will verify receipt. You now have 5 working days to complete the wire transfer.",
     "errSignIn": "Sign in to submit payment proof.",
     "errNotFound": "Invoice not found.",
-    "errNotOpen": "This invoice is no longer open — its payment has already been confirmed."
+    "errNotOpen": "This invoice is no longer open — its payment has already been confirmed.",
+    "orderChanged": "Your order was changed in the meantime, for example in the app. Check the order details below, then confirm payment again."
   },
   "enums": {
     "fuel": {

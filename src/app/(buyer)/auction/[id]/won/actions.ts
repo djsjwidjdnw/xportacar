@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { sendPaymentReceivedAdminEmail } from "@/lib/email";
 import { finalizeInvoiceAndEmail } from "@/lib/invoice/finalize";
+import { orderKey, ORDER_KEY_COLUMNS, type OrderKeyRow } from "@/lib/invoice/orderKey";
 import { getTranslations } from "@/i18n/server";
 
 // Step 1 of the two-step win flow: the buyer confirms (within 36h of winning)
@@ -69,7 +70,7 @@ function proofContentType(f: File): string {
 
 export async function submitPaymentProofAction(
   formData: FormData,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; code?: string }> {
   const supabase = await createClient();
   const t = await getTranslations("proof");
   const { data: { user } } = await supabase.auth.getUser();
@@ -91,16 +92,22 @@ export async function submitPaymentProofAction(
 
   const { data: invoice } = await supabase
     .from("invoices")
-    .select("id, buyer_id, auction_id, invoice_number, total_eur, status, payment_verified_at")
+    .select(`id, buyer_id, auction_id, invoice_number, status, payment_verified_at, ${ORDER_KEY_COLUMNS}`)
     .eq("id", invoiceId)
     .single();
-  const inv = invoice as unknown as { id: string; buyer_id: string; auction_id: string; invoice_number: string | null; total_eur: number; status: string; payment_verified_at: string | null } | null;
+  const inv = invoice as unknown as ({ id: string; buyer_id: string; auction_id: string; invoice_number: string | null; total_eur: number; status: string; payment_verified_at: string | null } & OrderKeyRow) | null;
   if (!inv || inv.buyer_id !== user.id) return { ok: false, error: t("errNotFound") };
   // Proofs are evidence for an open invoice: once the admin has verified the
   // payment (or the invoice is closed) they must not be replaced. This action
   // writes with the service role, so it enforces what migration 040 enforces
   // for the app's RPC and the storage policies.
   if (inv.status !== "pending" || inv.payment_verified_at) return { ok: false, error: t("errNotOpen") };
+  // Declaring payment freezes the order (045): it must be the order the buyer
+  // was looking at. It can have been changed since on another screen (the app).
+  const expectedKey = String(formData.get("orderKey") ?? "");
+  if (expectedKey && expectedKey !== orderKey(inv)) {
+    return { ok: false, error: t("orderChanged"), code: "ORDER_CHANGED" };
+  }
 
   const admin = createAdminClient();
   // Private "payment-proofs" bucket. We store the storage KEY (path), not a URL —
@@ -260,8 +267,10 @@ export async function finalizeInvoiceShippingAction(input: {
   shippingPort?: string | null;
 }): Promise<{ ok: boolean; error?: string; code?: string; totalEur?: number }> {
   const supabase = await createClient();
+  // Every message goes back to the buyer's toast, so all of them are translated.
+  const t = await getTranslations("invoice");
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Sign in to confirm your order." };
+  if (!user) return { ok: false, error: t("errSignIn") };
 
   // Verify ownership here; pass the cookie-scoped client to the core (RLS lets
   // the buyer read their own invoice; the write goes through the
@@ -269,7 +278,7 @@ export async function finalizeInvoiceShippingAction(input: {
   const { data: inv } = await supabase
     .from("invoices").select("id, buyer_id").eq("id", input.invoiceId).single();
   if (!inv || (inv as { buyer_id: string }).buyer_id !== user.id) {
-    return { ok: false, error: "Invoice not found." };
+    return { ok: false, error: t("errNotFound") };
   }
 
   const res = await finalizeInvoiceAndEmail(supabase, {
@@ -289,11 +298,12 @@ export async function finalizeInvoiceShippingAction(input: {
   });
   if (!res.ok) {
     // Payment already declared (045): the order is frozen; say so in the buyer's language.
-    if (res.code === "ORDER_LOCKED") {
-      const t = await getTranslations("invoice");
-      return { ok: false, error: t("lockedError"), code: res.code };
-    }
-    return { ok: false, error: res.error, code: res.code };
+    if (res.code === "ORDER_LOCKED") return { ok: false, error: t("lockedError"), code: res.code };
+    if (res.code === "INVOICE_NOT_PENDING") return { ok: false, error: t("errNotOpen"), code: res.code };
+    if (res.code === "INVOICE_NOT_FOUND") return { ok: false, error: t("errNotFound"), code: res.code };
+    if (res.code === "AUTH_REQUIRED") return { ok: false, error: t("errSignIn"), code: res.code };
+    // Anything else is a raw (English) database or network message.
+    return { ok: false, error: t("tryAgain"), code: res.code };
   }
 
   revalidatePath("/dashboard");

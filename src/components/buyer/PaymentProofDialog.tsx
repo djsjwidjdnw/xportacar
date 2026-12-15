@@ -26,11 +26,21 @@ function fmtSize(b: number) {
  * `disabled`: the order details on screen are not confirmed yet. Submitting
  * proof declares payment, which freezes the order (migration 045), so the
  * buyer confirms the order — and with it the invoice total — first.
+ * `orderKey`: the order on screen (orderKey() of the stored invoice). The
+ * server refuses with ORDER_CHANGED when the stored order is no longer that one
+ * (changed meanwhile on another screen, such as the app).
  */
-export function PaymentProofDialog({ invoiceId, disabled = false }: { invoiceId: string; disabled?: boolean }) {
+export function PaymentProofDialog({ invoiceId, orderKey, disabled = false }: { invoiceId: string; orderKey: string | null; disabled?: boolean }) {
   const t = useTranslations("proof");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // The order on screen when the dialog was opened: the page behind it can
+  // refresh to a changed order (tab shown again) while the dialog covers it.
+  const [openedKey, setOpenedKey] = useState<string | null>(null);
+  const onOpenChange = (next: boolean) => {
+    if (next) setOpenedKey(orderKey);
+    setOpen(next);
+  };
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
@@ -58,9 +68,15 @@ export function PaymentProofDialog({ invoiceId, disabled = false }: { invoiceId:
       const fd = new FormData();
       fd.set("invoiceId", invoiceId);
       fd.set("note", note);
+      if (openedKey) fd.set("orderKey", openedKey);
       for (const f of files) fd.append("files", f);
       const res = await submitPaymentProofAction(fd);
-      if (!res.ok) { toast.err(t("failedTitle"), res.error ?? t("tryAgain")); return; }
+      if (!res.ok) {
+        toast.err(t("failedTitle"), res.error ?? t("tryAgain"));
+        // The order changed on another screen: close and show the stored order.
+        if (res.code === "ORDER_CHANGED") { setOpen(false); router.refresh(); }
+        return;
+      }
       toast.ok(t("submittedTitle"), t("submittedBody"));
       setOpen(false);
       setFiles([]);
@@ -70,7 +86,7 @@ export function PaymentProofDialog({ invoiceId, disabled = false }: { invoiceId:
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger disabled={disabled} render={
         <Button className="mt-4 h-11" disabled={disabled}>
           <CheckCircle2 className="size-4" />

@@ -14,7 +14,7 @@
 // database refuses with ORDER_LOCKED; admins can still edit it). Payment can
 // only be declared once the order on screen is confirmed.
 
-import { useEffect, useMemo, useState, useTransition, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CheckCircle2, Clock, Download, Eye, Lock, Mail, MapPin, Receipt } from "lucide-react";
 
@@ -73,11 +73,29 @@ function storedChoiceOf(stored: StoredOrder): ShippingChoice {
   };
 }
 
+const sameAddress = (a: DeliveryAddress | null, b: DeliveryAddress) =>
+  !!a && a.line1 === b.line1 && a.line2 === b.line2 && a.city === b.city &&
+  a.postalCode === b.postalCode && a.country === b.country;
+
+/** Is this selection the confirmed order the database holds? (The port counts
+ *  too: a port-only change used to read as "saved" and could not be saved.) */
+function matchesStored(stored: StoredOrder | null, sel: ShippingChoice, address: DeliveryAddress): boolean {
+  return !!stored?.shippingMethod &&
+    stored.shippingMethod === (sel.method.kind === "door" ? "door_to_door" : "standard") &&
+    (sel.method.kind === "door" ||
+      (stored.shippingPort ?? "Hamburg").toLowerCase() === sel.method.port.toLowerCase()) &&
+    stored.extras.some((e) => isTuvExtra(e.name)) === sel.tuv &&
+    (sel.method.kind !== "door" || sameAddress(stored.address, address));
+}
+
+/** Reload the page's data when the tab comes back into view (at most every 20 s). */
+const REFRESH_ON_SHOW_MS = 20_000;
+
 const noopSubscribe = () => () => {};
 export function WonInvoice({
   vehicle, hammerEur, userEmail,
   invoiceId, invoiceNumber, createdAtIso, confirmedAtIso,
-  stored, initialChoice, sharePdfUrl, delivered = false,
+  stored, orderKey, initialChoice, sharePdfUrl, delivered = false,
 }: {
   vehicle: { year: number; make: string; model: string; trim?: string | null; vin: string; city: string; country: string };
   hammerEur: number;
@@ -87,6 +105,8 @@ export function WonInvoice({
   createdAtIso: string | null;
   confirmedAtIso: string | null;
   stored: StoredOrder | null;
+  /** orderKey() of the stored invoice: declaring payment is refused if it changed meanwhile. */
+  orderKey: string | null;
   /** The choice made on the vehicle page, used until an order is confirmed. */
   initialChoice?: ShippingChoice | null;
   /** Signed, login-free PDF link (7 days) for "Share via email". */
@@ -103,7 +123,6 @@ export function WonInvoice({
 
   // Start from the stored order when there is one, else from the choice made
   // on the vehicle page (it used to reset to Hamburg / no TÜV here).
-  const storedTuv = (stored?.extras ?? []).some((e) => isTuvExtra(e.name));
   const [shipping, setShipping] = useState<ShippingChoice>(() => (
     stored?.shippingMethod
       ? storedChoiceOf(stored)
@@ -121,6 +140,35 @@ export function WonInvoice({
     const i = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(i);
   }, []);
+
+  // The buyer can change the order on another screen (the app). Reload when
+  // this tab comes back into view, and when the stored order has changed while
+  // the selection here was the stored order (no unsaved change), show the new
+  // one: this page used to keep calling the old order "saved".
+  const live = !!invoiceId && (!stored || stored.status === "pending");
+  useEffect(() => {
+    if (!live) return;
+    let last = Date.now();
+    const onShow = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < REFRESH_ON_SHOW_MS) return;
+      last = Date.now();
+      router.refresh();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [live, router]);
+  const prevStored = useRef(stored);
+  useEffect(() => {
+    const prev = prevStored.current;
+    prevStored.current = stored;
+    if (prev === stored || !stored?.shippingMethod) return;
+    if (!prev?.shippingMethod || matchesStored(prev, shipping, address)) {
+      setShipping(storedChoiceOf(stored));
+      setAddress(stored.address ?? EMPTY_DELIVERY_ADDRESS);
+    }
+    // Runs when the server sends a new stored order; the selection is read, not tracked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stored]);
 
   const locked = !!stored && stored.status !== "pending";
   const confirmed = !!confirmedAtIso;
@@ -168,18 +216,8 @@ export function WonInvoice({
   const tuvEur = view.tuv ? TUV_EUR : 0;
   const totalEur = Math.round((vehicleEur + feeEur + methodEur + tuvEur) * 100) / 100;
 
-  // Does the selection on screen match what the database holds? (The port
-  // counts too: a port-only change used to read as "saved" and could not be
-  // saved.)
-  const sameAddress = (a: DeliveryAddress | null, b: DeliveryAddress) =>
-    !!a && a.line1 === b.line1 && a.line2 === b.line2 && a.city === b.city &&
-    a.postalCode === b.postalCode && a.country === b.country;
-  const savedSelection = !!stored?.shippingMethod &&
-    stored.shippingMethod === (shipping.method.kind === "door" ? "door_to_door" : "standard") &&
-    (shipping.method.kind === "door" ||
-      (stored.shippingPort ?? "Hamburg").toLowerCase() === shipping.method.port.toLowerCase()) &&
-    storedTuv === shipping.tuv &&
-    (shipping.method.kind !== "door" || sameAddress(stored.address, address));
+  // Does the selection on screen match what the database holds?
+  const savedSelection = matchesStored(stored, shipping, address);
 
   const extras = shipping.tuv ? [{ name: "German Registration (TÜV)", price_eur: TUV_EUR }] : [];
 
@@ -260,7 +298,7 @@ export function WonInvoice({
                   <p className="mt-1 text-sm font-semibold text-warning-700">{formatRemaining(confirmDeadline)}</p>
                   <p className="mt-2 text-sm text-grey-700">{t("confirmBody", { days: PAYMENT_WORKING_DAYS })}</p>
                   {/* Declaring payment freezes the order (045): confirm it first. */}
-                  {invoiceId && <PaymentProofDialog invoiceId={invoiceId} disabled={!savedSelection} />}
+                  {invoiceId && <PaymentProofDialog invoiceId={invoiceId} orderKey={orderKey} disabled={!savedSelection} />}
                   {invoiceId && !savedSelection && (
                     <p className="mt-2 text-xs font-semibold text-warning-700">{t("confirmOrderFirst")}</p>
                   )}

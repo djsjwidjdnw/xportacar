@@ -847,6 +847,9 @@
     "lockedTitle": "Détails de la commande verrouillés",
     "lockedBody": "Vous avez confirmé le paiement : la livraison, le port et l'immatriculation allemande (TÜV) ne peuvent plus être modifiés ici. Contactez-nous si quelque chose doit changer.",
     "lockedError": "Cette commande est verrouillée, car vous avez confirmé le paiement. Contactez-nous pour modifier la livraison, le port ou l'immatriculation allemande (TÜV).",
+    "errSignIn": "Connectez-vous pour confirmer votre commande.",
+    "errNotFound": "Nous ne trouvons pas cette commande.",
+    "errNotOpen": "Cette commande est clôturée et ne peut plus être modifiée.",
     "savedTitle": "Détails de la commande enregistrés",
     "savedBody": "La livraison et les options sont confirmées sur la facture. Nous vous l'avons envoyée par e-mail.",
     "saveFailed": "Impossible d'enregistrer la commande",
@@ -910,7 +913,8 @@
     "submittedBody": "Notre équipe va vérifier la réception. Vous disposez maintenant de 5 jours ouvrés pour effectuer le virement.",
     "errSignIn": "Connectez-vous pour envoyer une preuve de paiement.",
     "errNotFound": "Facture introuvable.",
-    "errNotOpen": "Cette facture n'est plus ouverte — son paiement a déjà été confirmé."
+    "errNotOpen": "Cette facture n'est plus ouverte — son paiement a déjà été confirmé.",
+    "orderChanged": "Votre commande a été modifiée entre-temps, par exemple dans l'application. Vérifiez les détails de la commande ci-dessous, puis confirmez à nouveau le paiement."
   },
   "enums": {
     "fuel": {
