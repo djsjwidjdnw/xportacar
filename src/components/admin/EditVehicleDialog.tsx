@@ -120,7 +120,8 @@ export function EditVehicleDialog({
           Edit vehicle
         </Button>
       } />
-      <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto">
+      {/* sm: prefix needed: DialogContent caps width at sm:max-w-sm, which a bare max-w-2xl doesn't override. */}
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Edit vehicle</DialogTitle>
         </DialogHeader>
